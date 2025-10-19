@@ -93,9 +93,12 @@
 ### Implementation stages (checklist)
 1) Skeleton and examples
    - [x] Create folder/file structure as above (without business logic).
-   - [x] Add `sample/Выписка.csv` (5–10 rows) for local checks (can simply copy Выписка по счету_19_10_2025.csv).
+   - [x] Add `sample/Выписка.csv` (5–10 rows) for local checks (copied from real Выписка по счету_19_10_2025.csv).
    - [x] Add minimal `README.md` with an example of running.
-   - Check: files in place, script `cli.py` outputs help `--help`.
+   - [x] Check: files in place, script `cli.py` outputs help `--help`.
+   - [x] Verification: All modules importable, sample CSV matches production format (quoted dates, HTML in status, all 11 columns).
+   - [x] Updated Transaction model to match real CSV structure (11 columns including card number, document number, account/operation amounts).
+   - [x] Added comprehensive tests: 6 tests passing (CLI help, module imports, CSV structure validation).
 
 2) CSV parsing and transaction model
    - [ ] Implement CSV reading with `;`, UTF-8, BOM support, Cyrillic column names.

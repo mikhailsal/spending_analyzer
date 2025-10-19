@@ -17,18 +17,28 @@ class Transaction:
     Attributes:
         operation_date: Date when operation was initiated.
         completed_date: Date when operation was completed by bank (or status string).
+        document_number: Document/transaction ID (may be empty for some operations).
+        income_amount_operation: Income amount in operation currency (None if expense).
+        expense_amount_operation: Expense amount in operation currency (None if income).
+        operation_currency: Currency code for operation amounts (e.g., 'RUB').
+        income_amount_account: Income amount in account currency (None if expense).
+        expense_amount_account: Expense amount in account currency (None if income).
+        account_currency: Currency code for account amounts (e.g., 'RUB').
         purpose: Payment purpose/description.
-        expense_amount: Expense amount (None if this is income).
-        income_amount: Income amount (None if this is expense).
-        currency: Currency code (e.g., 'RUB').
+        card_number: Card number used (e.g., '*0000', may be empty).
         category: Assigned category name (set during categorization).
     """
     operation_date: datetime
-    completed_date: str  # Date string or status like 'В обработке'
+    completed_date: str  # Date string or status like 'В обработке <sup>2</sup>'
+    document_number: str
+    income_amount_operation: Optional[Decimal]
+    expense_amount_operation: Optional[Decimal]
+    operation_currency: str
+    income_amount_account: Optional[Decimal]
+    expense_amount_account: Optional[Decimal]
+    account_currency: str
     purpose: str
-    expense_amount: Optional[Decimal]
-    income_amount: Optional[Decimal]
-    currency: str
+    card_number: str
     category: str = "Other"
     
     # TODO: Add validation and helper methods in Stage 2

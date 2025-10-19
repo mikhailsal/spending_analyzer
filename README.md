@@ -9,21 +9,60 @@ python -m tools.spending_analyzer --input "./Выписка по счету_19_1
 ```
 
 ## Installation
-- Requires Python 3.9+
-- No external deps for stage 1
+- Requires Python 3.10+
+- No external dependencies for stage 1
+- Standard library only (csv, decimal, datetime, argparse)
+
+## Input CSV Format
+The tool expects Russian bank statement CSVs with the following structure:
+- **Separator**: semicolon (`;`)
+- **Encoding**: UTF-8 with BOM support
+- **Columns** (11 required):
+  - Дата операции (quoted, format: "dd.mm.yyyy hh:mm")
+  - Выполнено банком (date or status like "В обработке <sup>2</sup>")
+  - Номер документа
+  - Сумма в валюте операции (поступления)
+  - Сумма в валюте операции (расходы)
+  - Валюта операции
+  - Сумма в валюте счета (поступления)
+  - Сумма в валюте счета (расходы)
+  - Валюта счета
+  - Детали операции (назначение платежа)
+  - Номер карты
+
+See `sample/Выписка.csv` for a realistic example (9 transactions from production data).
+
+## Category Configuration
+Edit `categories.rules` to define spending categories and daily goals:
+```
+# Format: mask:category:goal_in_day
+Вкусвилл|Магнит|Дикси:Продукты:200
+Яндекс Go:Такси:150
+Московский транспорт:Транспорт:100
+```
 
 ## Project structure
 - `tools/spending_analyzer/spending_analyzer/` — source package
-- `tools/spending_analyzer/sample/` — sample input data
-- `tools/spending_analyzer/categories.rules` — example rules
+  - `cli.py` — CLI entry point
+  - `models.py` — Transaction and CategoryRule data classes
+  - `csv_reader.py`, `parsers.py`, `filters.py` — (Stage 2+)
+  - `categorizer.py`, `aggregates.py`, `reporters.py` — (Stage 3+)
+- `tools/spending_analyzer/sample/` — sample CSV (production format)
+- `tools/spending_analyzer/tests/` — pytest test suite
+- `tools/spending_analyzer/categories.rules` — example categorization rules
 
 ## Development
-- Show help:
+
+### Show help
 ```bash
 python -m tools.spending_analyzer --help
 ```
 
-- Run tests:
+### Run tests
 ```bash
-pytest -q
+# All tests
+pytest tools/spending_analyzer/tests/ -v
+
+# Specific test file
+pytest tools/spending_analyzer/tests/test_stage1_basic.py -v
 ```
