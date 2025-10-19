@@ -1,0 +1,186 @@
+## Plan for implementing the expense analyzer for bank statements
+
+### Goal and success criteria
+- **Goal**: utility on Python that analyzes CSV statements in the format like `Выписка по счету_19_10_2025.csv`, with filters, categorization, expense goals, and calculation of the number of «days without spending» to return to the goal.
+- **Success criteria**:
+  - [ ] Parses dates in the format `dd.mm.yyyy hh:mm` and amounts in the format `1 234,56` (RUB).
+  - [ ] Supports filters: by date (from/to), by payment purpose (substring/regex).
+  - [ ] Categorizes expenses according to rules from the configuration (`mask:category:goal_in_day`).
+  - [ ] Builds aggregates: by categories and by date (day/week/month — at least day).
+  - [ ] Calculates the average daily expense by category and total.
+  - [ ] For exceeded categories, calculates the number of «zero» days needed to return to the goal.
+  - [ ] Outputs the report in tabular format to the console; optionally JSON/CSV.
+
+### Input data format (expectations)
+- CSV separator: `;`
+- Expected key columns:
+  - `Дата операции`
+  - `Выполнено банком` (date or statuses like `В обработке <sup>2</sup>`)
+  - `Сумма в валюте операции (расходы)`
+  - `Сумма в валюте операции (поступления)`
+  - `Валюта операции`
+  - `Детали операции (назначение платежа)`
+- Numeric format: spaces as thousand separators, comma as decimal separator (example: `24 900,00`).
+- Encoding: UTF-8 (process BOM). File paths and names can be in Cyrillic.
+- Status handling: by default, only consider operations where `Выполнено банком` is a date (i.e., successfully completed). Option to include incomplete operations — CLI flag.
+
+### Category configuration format
+- File: `categories.rules` (default in the application folder; can be overridden via `--config`).
+- Each line: `mask:category:goal_in_day`
+  - `mask`: substring, glob (`*`/`?`) or regex (if the string starts with `re:`), applied to the `Детали операции (назначение платежа)` field.
+  - `category`: arbitrary name (example: `Продукты`).
+  - `goal_in_day`: number in rubles with a dot or comma as a decimal separator (example: `200` or `200,00`).
+- Rule priority: top to bottom; first match wins.
+- Lines starting with `#` are ignored.
+- Examples:
+  - `Вкусвилл|Магнит|Дикси:Продукты:200`
+  - `Яндекс Go:Такси:150`
+  - `Московский транспорт:Транспорт:100`
+  - `re:^SP_.*USLUGI$:Ритуальные услуги:0`
+
+### Calculations and metrics
+- Analysis period: from `date_from` to `date_to` inclusive; by default, all data from the file.
+- We only consider expenses (take the "expenses" column in the currency of the operation or account — by default "in the currency of the operation"; make an option to choose the source).
+- Aggregations:
+  - By categories: total expenses for the period; average daily expense = `sum / number_of_days_in_period`.
+  - By dates: total expenses for the date (for trend analysis).
+- Goals and «days without spending»:
+  - Let's denote: `S` — total expenses for the category for the period; `G` — goal in day for the category; `D` — number of calendar days in the analyzed period (minimum 1).
+  - Required number of «zero» days `N` to return to the goal:
+    - Formula: `[ N = max(0, ceil(S / G - D) ) ]`.
+    - Logic: we want `(S) / (D + N) <= G` ⇒ `N >= S/G - D`.
+  - If `G = 0` and `S > 0`, the goal is violated; `N` count as «∞» or output «unreachable without complete abstention from spending»; behavior set by flag.
+
+### Output report (CLI, console)
+- Header: analysis period, active filters, currency.
+- Summary of all expenses: `Total`, `Days`, `Average/day`.
+- Table by categories:
+  - Columns: `Category | Sum | Goal/day | Average/day | Δ to goal | Days without spending (estimate)`
+- Table by dates (optional): `Date | Sum | Top purposes (N)`.
+- Output of unassigned payment rules (category `Other`) with examples of purposes (top-N by sum).
+- Optional formats: `--output json|csv` for integrations.
+
+### CLI interface (suggestion)
+- `python -m tools.spending_analyzer --input "/path/to/Выписка.csv" [options]`
+- Options:
+  - `--config /path/to/categories.rules`
+  - `--date-from YYYY-MM-DD` / `--date-to YYYY-MM-DD`
+  - `--purpose-include TEXT_OR_REGEX` (supports `re:`)
+  - `--purpose-exclude TEXT_OR_REGEX`
+  - `--include-pending` (include «В обработке»)
+  - `--amount-source operation|account` (which sum to read)
+  - `--group-by category|date|both`
+  - `--output table|json|csv` (default table)
+  - `--locale ru_RU` (future; parser for sums/dates is already fixed for file format)
+
+### Project structure
+- Application folder: `tools/spending_analyzer/`
+  - `PLAN.md` — this plan.
+  - `README.md` — brief description, examples of running.
+  - `categories.rules` — example category config with goals.
+  - `sample/Выписка.csv` — small anonymized example for tests.
+  - `spending_analyzer/` — source code package:
+    - `__init__.py`
+    - `cli.py` — CLI entry point.
+    - `csv_reader.py` — CSV reading and validation.
+    - `parsers.py` — date/sum parsing.
+    - `filters.py` — date/purpose/status filters.
+    - `categorizer.py` — applying rules to operations.
+    - `aggregates.py` — groupings and metrics.
+    - `reporters.py` — output formatting (table/json/csv).
+    - `models.py` — data structures (Transaction, CategoryRule, Aggregates).
+
+### Implementation stages (checklist)
+1) Skeleton and examples
+   - [ ] Create folder/file structure as above (without business logic).
+   - [ ] Add `sample/Выписка.csv` (5–10 rows) for local checks (can simply copy Выписка по счету_19_10_2025.csv).
+   - [ ] Add minimal `README.md` with an example of running.
+   - Check: files in place, script `cli.py` outputs help `--help`.
+
+2) CSV parsing and transaction model
+   - [ ] Implement CSV reading with `;`, UTF-8, BOM support, Cyrillic column names.
+   - [ ] Normalize columns (check for presence of required ones, report missing ones).
+   - [ ] Model `Transaction`: operation date, status/completion date, purpose, amount (expense/income), currency.
+   - [ ] Handle negative amounts as refunds, subtracting from expense totals.
+   - Check: output first N transactions in debug mode; unit test with sample including negatives.
+
+3) Date and sum parsing
+   - [ ] Date: `dd.mm.yyyy hh:mm` → `datetime` (local timezone, naive).
+   - [ ] Sum: strings like `1 234,56` → `Decimal` (remove spaces, comma → dot).
+   - [ ] Handle non-numeric or malformed sums (e.g., raise error or skip).
+   - [ ] Choice of sum source: «in the currency of the operation»/«in the account currency» (CLI flag).
+   - Check: unit tests for parsing 10–15 examples, including edges like '0,00', negatives, and invalid formats.
+
+4) Filters
+   - [ ] Date filter (`--date-from/--date-to`).
+   - [ ] Purpose filter: include/exclude (substring and `re:`).
+   - [ ] Filter by currency if multi-currency is present.
+   - [ ] Flag `--include-pending` to include «В обработке» operations.
+   - Check: count transactions before/after filtering; integration test with filtered subsets matching expected counts.
+
+5) Category configuration and categorization
+   - [ ] Parser `categories.rules` (skip empty/comment lines, order — priority).
+   - [ ] Support `glob` and `regex` (with `re:` prefix) for masks.
+   - [ ] Assign category to the first matching mask, otherwise `Other`.
+   - [ ] Validate config: check for duplicates, invalid goals, and log warnings.
+   - Check: report top-N purposes without category and correctness of examples; unit tests for glob/regex matching on 10+ purpose strings.
+
+6) Aggregations and metrics
+   - [ ] By categories: sum, average daily expense, comparison with goal (handle negatives reducing sums).
+   - [ ] By dates: sum for the date (for `--group-by date|both`).
+   - [ ] Period `D`: number of calendar days between `date_from` and `date_to` (inclusive); handle D=0 as 1 for averages.
+   - Check: comparison with manual counting on `sample/Выписка.csv`; unit tests for aggregation formulas with edge inputs.
+
+7) Goals and «days without spending»
+   - [ ] Implementation of the formula `N = max(0, ceil(S/G - D))`; handling edges (G=0, S=0, S<0, floating-point precision with Decimal).
+   - [ ] Output `∞/—` when the goal cannot be achieved without complete abstention from spending (configurable).
+   - Check: 4–5 scenarios (below goal, exactly goal, slightly above, strongly above, G=0); add unit tests for 10+ input combinations including negatives.
+
+8) Reports
+   - [ ] Table output to console (alignment, thousand separators, `,`/`.` configurable).
+   - [ ] Handle large numbers and internationalization (e.g., RUB symbols).
+   - [ ] `--output json|csv` (coexists peacefully with table).
+   - [ ] «Unassigned purposes» block (top-N by sum with examples of purposes).
+   - Check: visual and machine check of JSON/CSV structure; integration tests comparing output to golden files.
+
+9) CLI and UX
+   - [ ] Full `--help` with examples.
+   - [ ] Non-zero exit code on critical input errors/config errors.
+   - [ ] Logging levels `--verbose`/`--quiet`.
+   - Check: scenarios of running, errors, messages are understandable; test CLI with invalid inputs for proper error codes.
+
+10) Documentation and readiness for use
+   - [ ] Update `README.md`: examples of configuration, typical requests, FAQ.
+   - [ ] Add a minimal set of rules to `categories.rules` (Products/Taxi/Transport).
+   - [ ] Final check on a real statement (without publishing private data).
+   - [ ] Create diverse sample CSVs: one with refunds, one with multi-currency, one empty, and one with pending ops.
+
+### Example runs (expected scenarios)
+```bash
+# Summary report for the entire file period
+python -m tools.spending_analyzer --input "./Выписка по счету_19_10_2025.csv" --config tools/spending_analyzer/categories.rules --group-by both
+
+# For a week by products, show only completed operations
+python -m tools.spending_analyzer --input "./Выписка по счету_19_10_2025.csv" \
+  --date-from 2025-10-12 --date-to 2025-10-19 \
+  --purpose-include "Вкусвилл|Магнит|Дикси" --group-by category
+
+# JSON output for integrations
+python -m tools.spending_analyzer --input "./Выписка по счету_19_10_2025.csv" --output json
+```
+
+### Testing Strategy
+To ensure each stage is independently verifiable, we'll use a combination of unit tests (via pytest), integration tests, and manual checks. Tests will cover normal cases, edge cases, and subtleties like invalid data or calculations.
+
+- **Unit Tests**: For isolated functions (e.g., parsers.py tested with 20+ examples including invalid dates, negative amounts, and non-numeric goals).
+- **Integration Tests**: End-to-end flows (e.g., full CSV to report with sample data).
+- **Edge Case Coverage**: Include tests for empty files, pending operations, refunds (negative expenses), multi-currency, G=0 with S>0, D=0, and regex/glob mask failures.
+- **Automation**: Run `pytest` after each stage; aim for 100% coverage on new code.
+- **Manual Verification**: Compare outputs against expected results from sample CSVs.
+
+### Unresolved issues (options for next iterations)
+- Support for multiple currencies and automatic conversion.
+- Accounting for returns/corrections (beyond basic negatives).
+- Export to Markdown/HTML with diagrams.
+
+
