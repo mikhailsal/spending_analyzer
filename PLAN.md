@@ -92,9 +92,9 @@
 
 ### Implementation stages (checklist)
 1) Skeleton and examples
-   - [ ] Create folder/file structure as above (without business logic).
-   - [ ] Add `sample/Выписка.csv` (5–10 rows) for local checks (can simply copy Выписка по счету_19_10_2025.csv).
-   - [ ] Add minimal `README.md` with an example of running.
+   - [x] Create folder/file structure as above (without business logic).
+   - [x] Add `sample/Выписка.csv` (5–10 rows) for local checks (can simply copy Выписка по счету_19_10_2025.csv).
+   - [x] Add minimal `README.md` with an example of running.
    - Check: files in place, script `cli.py` outputs help `--help`.
 
 2) CSV parsing and transaction model
@@ -182,5 +182,6 @@ To ensure each stage is independently verifiable, we'll use a combination of uni
 - Support for multiple currencies and automatic conversion.
 - Accounting for returns/corrections (beyond basic negatives).
 - Export to Markdown/HTML with diagrams.
+
 
 
