@@ -53,10 +53,18 @@ def main() -> int:
             return 1
         try:
             transactions = head(args.input, 5, include_pending=args.include_pending)
-            print(f"First {len(transactions)} transactions:")
+            print(f"First {len(transactions)} transactions (using {args.amount_source} amounts):")
             for i, trans in enumerate(transactions, 1):
-                amount_str = f"Expense: {trans.expense_amount_operation}" if trans.expense_amount_operation else f"Income: {trans.income_amount_operation}" if trans.income_amount_operation else "No amount"
-                print(f"{i}. {trans.operation_date}: {trans.purpose} - {amount_str} ({trans.operation_currency})")
+                if args.amount_source == "operation":
+                    expense = trans.expense_amount_operation
+                    income = trans.income_amount_operation
+                    currency = trans.operation_currency
+                else:  # account
+                    expense = trans.expense_amount_account
+                    income = trans.income_amount_account
+                    currency = trans.account_currency
+                amount_str = f"Expense: {expense}" if expense else f"Income: {income}" if income else "No amount"
+                print(f"{i}. {trans.operation_date}: {trans.purpose} - {amount_str} ({currency})")
         except Exception as e:
             print(f"Error reading CSV: {e}", file=sys.stderr)
             return 1

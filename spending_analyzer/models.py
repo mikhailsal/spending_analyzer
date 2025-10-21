@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
 from typing import Optional
+import sys
 
 from .parsers import parse_date, parse_amount
 
@@ -66,7 +67,8 @@ class Transaction:
                 return None
             try:
                 return parse_amount(s)
-            except Exception:
+            except Exception as e:
+                print(f"Warning: Failed to parse amount '{s}': {e}", file=sys.stderr)
                 return None
 
         return cls(

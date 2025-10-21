@@ -38,9 +38,9 @@ def test_cli_debug_respects_include_pending_flag(tmp_path: Path, capsys):
     exit_code = cli.main()
     captured = capsys.readouterr()
     assert exit_code == 0
-    assert "First 1 transactions:" in captured.out
-    assert "Магнит" in captured.out
-    assert "Дикси" not in captured.out  # pending excluded
+    assert "First 1 transactions (using operation amounts):" in captured.out
+    assert "Магнит" in captured.out  # Only the completed one shows
+    assert "Дикси" not in captured.out  # Pending excluded
 
     # With --include-pending
     sys.argv = [
@@ -53,8 +53,8 @@ def test_cli_debug_respects_include_pending_flag(tmp_path: Path, capsys):
     exit_code = cli.main()
     captured = capsys.readouterr()
     assert exit_code == 0
-    assert "First 2 transactions:" in captured.out
+    assert "First 2 transactions (using operation amounts):" in captured.out
+    assert "Дикси" in captured.out  # Both show now
     assert "Магнит" in captured.out
-    assert "Дикси" in captured.out
 
 

@@ -27,6 +27,7 @@ def parse_date(date_str: str) -> datetime:
     if not s:
         raise ValueError("empty date string")
     # Strict format used by bank for operation datetime
+    # Note: Does not handle seconds or other variations; assumes exact 'dd.mm.yyyy hh:mm'
     return datetime.strptime(s, "%d.%m.%Y %H:%M")
 
 
