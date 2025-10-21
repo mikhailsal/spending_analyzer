@@ -121,11 +121,11 @@
    - [x] Check: count transactions before/after filtering; integration test with filtered subsets matching expected counts.
 
 5) Category configuration and categorization
-   - [ ] Parser `categories.rules` (skip empty/comment lines, order — priority).
-   - [ ] Support `glob` and `regex` (with `re:` prefix) for masks.
-   - [ ] Assign category to the first matching mask, otherwise `Other`.
-   - [ ] Validate config: check for duplicates, invalid goals, and log warnings.
-   - Check: report top-N purposes without category and correctness of examples; unit tests for glob/regex matching on 10+ purpose strings.
+   - [x] Parser `categories.rules` (skip empty/comment lines, order — priority).
+   - [x] Support `glob` and `regex` (with `re:` prefix) for masks.
+   - [x] Assign category to the first matching mask, otherwise `Other`.
+   - [x] Validate config: check for duplicates, invalid goals, and log warnings.
+   - [x] Check: report top-N purposes without category and correctness of examples; unit tests for glob/regex matching on 10+ purpose strings.
 
 6) Aggregations and metrics
    - [ ] By categories: sum, average daily expense, comparison with goal (handle negatives reducing sums).

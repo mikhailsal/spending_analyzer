@@ -1,4 +1,11 @@
 # mask:category:goal_in_day
-Вкусвилл|Магнит|Дикси:Продукты:200
+# 
+# Format:
+# - Simple substring: "Вкусвилл" matches if substring is found
+# - Glob pattern: "*транспорт*" uses wildcards * and ?
+# - Regex: "re:pattern" where pattern is a regular expression
+#
+# Examples:
+re:Вкусвилл|Магнит|Дикси:Продукты:200
 Яндекс Go:Такси:150
-Московский транспорт:Транспорт:100
+транспорт:Транспорт:100
