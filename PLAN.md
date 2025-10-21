@@ -128,10 +128,17 @@
    - [x] Check: report top-N purposes without category and correctness of examples; unit tests for glob/regex matching on 10+ purpose strings.
 
 6) Aggregations and metrics
-   - [ ] By categories: sum, average daily expense, comparison with goal (handle negatives reducing sums).
-   - [ ] By dates: sum for the date (for `--group-by date|both`).
-   - [ ] Period `D`: number of calendar days between `date_from` and `date_to` (inclusive); handle D=0 as 1 for averages.
-   - Check: comparison with manual counting on `sample/Выписка.csv`; unit tests for aggregation formulas with edge inputs.
+   - [x] By categories: sum, average daily expense, comparison with goal (handle negatives reducing sums).
+   - [x] By dates: sum for the date (for `--group-by date|both`).
+   - [x] Period `D`: number of calendar days between `date_from` and `date_to` (inclusive); handle D=0 as 1 for averages.
+   - [x] Check: comparison with manual counting on `sample/Выписка.csv`; unit tests for aggregation formulas with edge inputs.
+   - [x] **ENHANCED**: Period calculation now accepts explicit date_from/date_to parameters (critical fix for correct averages when filter range ≠ transaction range).
+   - [x] **ENHANCED**: Added 64 comprehensive tests including 7 explicit date range tests, 13+ edge cases (multi-currency, negative daily totals, leap years, year boundaries, etc.).
+   - [x] **ENHANCED**: Integration test now includes exact manual verification with precise assertions (total 5116.84 RUB, per-category breakdowns).
+   - [x] **GAP-FILLED**: Added error handling for invalid date ranges (date_from > date_to) - raises ValueError with clear message.
+   - [x] **GAP-FILLED**: Added multi-currency warning logging - warns when aggregating transactions in different currencies without conversion.
+   - [x] **GAP-FILLED**: Added 14 new tests covering: invalid date ranges (3 tests), filtered transactions with explicit range (2 tests), goal=0 with negative sums (2 tests), performance tests for 10k transactions (2 tests), non-leap year February edge cases (3 tests), multi-currency warning verification (2 tests).
+   - [x] **GAP-FILLED**: Removed calculate_days_without_spending stub from aggregates.py (will be in Stage 7).
 
 7) Goals and «days without spending»
    - [ ] Implementation of the formula `N = max(0, ceil(S/G - D))`; handling edges (G=0, S=0, S<0, floating-point precision with Decimal).
