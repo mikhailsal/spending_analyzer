@@ -13,11 +13,52 @@ import locale
 
 
 def build_parser() -> argparse.ArgumentParser:
+    epilog_text = """
+EXAMPLES:
+  # Basic report with categories
+  python -m tools.spending_analyzer --input "Выписка.csv" --config categories.rules
+
+  # Filter by date range
+  python -m tools.spending_analyzer --input "Выписка.csv" --config categories.rules \\
+    --date-from 2025-10-01 --date-to 2025-10-31
+
+  # Show only grocery expenses
+  python -m tools.spending_analyzer --input "Выписка.csv" --config categories.rules \\
+    --purpose-include "re:Вкусвилл|Магнит|Дикси"
+
+  # JSON output for integrations
+  python -m tools.spending_analyzer --input "Выписка.csv" --config categories.rules \\
+    --output json
+
+  # Group by both categories and dates, export to CSV
+  python -m tools.spending_analyzer --input "Выписка.csv" --config categories.rules \\
+    --group-by both --output csv --csv-mode both > report.csv
+
+  # Debug mode: show raw transactions after filtering
+  python -m tools.spending_analyzer --input "Выписка.csv" --debug --count \\
+    --date-from 2025-10-01
+
+  # Find top uncategorized expenses
+  python -m tools.spending_analyzer --input "Выписка.csv" --config categories.rules \\
+    --uncategorized-top 10
+
+  # Verbose logging for troubleshooting
+  python -m tools.spending_analyzer --input "Выписка.csv" --config categories.rules \\
+    --verbose
+
+  # Minimal: just provide --input to get a default table report (category summary)
+  python -m tools.spending_analyzer --input "Выписка.csv"
+
+For more information, see README.md in the spending_analyzer directory.
+"""
+    
     parser = argparse.ArgumentParser(
         prog="spending-analyzer",
         description=(
             "Analyze bank statement CSVs, categorize expenses, and compute summary reports."
         ),
+        epilog=epilog_text,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument(
         "--input",
@@ -157,12 +198,12 @@ def main() -> int:
     except locale.Error:
         print(f"Warning: Locale '{args.locale}' not available. Using default.", file=sys.stderr)
     
-    # Set up logging
+    # Set up logging (quiet takes precedence over verbose)
     import logging
-    if args.verbose:
-        logging.basicConfig(level=logging.DEBUG, format='%(levelname)s: %(message)s')
-    elif args.quiet:
+    if args.quiet:
         logging.basicConfig(level=logging.ERROR, format='%(levelname)s: %(message)s')
+    elif args.verbose:
+        logging.basicConfig(level=logging.DEBUG, format='%(levelname)s: %(message)s')
     else:
         logging.basicConfig(level=logging.INFO, format='%(levelname)s: %(message)s')
     
@@ -172,15 +213,39 @@ def main() -> int:
     # 2. User explicitly changed grouping OR
     # 3. User provided a config file (implying they want categorized report)
     is_report_request = (
-        len(args.output_formats) > 0 and  # Always true now, but for logic
-        (len(args.output_formats) > 1 or any(f != "table" for f in args.output_formats) or
+        (len(args.output_formats) > 0 and
+         (len(args.output_formats) > 1 or any(f != "table" for f in args.output_formats))) or
         args.group_by != "category" or
-        args.config is not None)
+        args.config is not None
     )
+
+    # New behavior: if only --input is provided (no other analysis/report flags),
+    # produce the default table report.
+    input_alone = (
+        (args.input is not None)
+        and not args.debug
+        and not args.count
+        and not args.uncategorized_top
+        and len(args.output_formats) == 0
+        and args.group_by == "category"
+        and args.config is None
+    )
+    is_report_request = is_report_request or input_alone
     
     if args.debug or args.count or args.uncategorized_top or is_report_request:
         if not args.input:
             print("Error: --input is required for analysis operations", file=sys.stderr)
+            return 1
+        
+        # Check if input file exists
+        from pathlib import Path
+        input_path = Path(args.input)
+        if not input_path.exists():
+            print(f"Error: Input file not found: {args.input}", file=sys.stderr)
+            return 1
+        
+        if not input_path.is_file():
+            print(f"Error: Input path is not a file: {args.input}", file=sys.stderr)
             return 1
         
         try:
@@ -205,12 +270,22 @@ def main() -> int:
                     print(f"Error: Invalid date format for --date-to: {args.date_to}", file=sys.stderr)
                     return 1
             
+            # Validate date range
+            if date_from and date_to and date_from > date_to:
+                print(f"Error: --date-from ({args.date_from}) cannot be after --date-to ({args.date_to})", file=sys.stderr)
+                return 1
+            
             # Apply filters
             transactions = filter_by_date(transactions, date_from, date_to)
             transactions = filter_by_purpose(transactions, args.purpose_include, args.purpose_exclude)
             transactions = filter_by_currency(transactions, args.currency, args.amount_source)
             
             count_after = len(transactions)
+            
+            # Warn if no transactions after filtering
+            if count_after == 0 and count_before > 0:
+                import logging
+                logging.warning(f"No transactions remaining after filtering (started with {count_before})")
             
             if args.count:
                 print(f"Transactions before filtering: {count_before}")
@@ -263,13 +338,23 @@ def main() -> int:
                 # Load rules if provided
                 rules = []
                 if args.config:
+                    # Check if config file exists
+                    config_path = Path(args.config)
+                    if not config_path.exists():
+                        print(f"Error: Config file not found: {args.config}", file=sys.stderr)
+                        return 1
+                    
                     try:
                         rules = load_rules(args.config)
                         if not args.quiet:
                             print(f"Loaded {len(rules)} category rules from {args.config}", file=sys.stderr)
+                    except ValueError as e:
+                        # ValueError indicates invalid config format (e.g., negative goal)
+                        print(f"Error: Invalid config file {args.config}: {e}", file=sys.stderr)
+                        return 1
                     except Exception as e:
-                        print(f"Warning: Failed to load rules from {args.config}: {e}. Proceeding without rules.", file=sys.stderr)
-                        rules = []
+                        print(f"Error: Failed to load rules from {args.config}: {e}", file=sys.stderr)
+                        return 1
                 
                 # Categorize transactions
                 for txn in transactions:
@@ -358,7 +443,10 @@ def main() -> int:
                 # Format and output report
                 decimal_sep = ',' if args.decimal_separator == 'comma' else '.'
                 
-                for output_format in args.output_formats:
+                # Default to table if no output format specified
+                output_formats = args.output_formats if args.output_formats else ["table"]
+                
+                for output_format in output_formats:
                     if output_format == "table":
                         report = format_table_report(aggregates, period_info, currency, decimal_separator=decimal_sep)
                         print(report)
@@ -369,8 +457,20 @@ def main() -> int:
                         report = format_csv_report(aggregates, period_info, currency, args.csv_mode, decimal_separator=decimal_sep)
                         print(report)
                     
+        except FileNotFoundError as e:
+            print(f"Error: File not found: {e}", file=sys.stderr)
+            return 1
+        except PermissionError as e:
+            print(f"Error: Permission denied: {e}", file=sys.stderr)
+            return 1
+        except ValueError as e:
+            print(f"Error: Invalid data format: {e}", file=sys.stderr)
+            import traceback
+            if args.verbose:
+                traceback.print_exc()
+            return 1
         except Exception as e:
-            print(f"Error reading CSV: {e}", file=sys.stderr)
+            print(f"Error: {e}", file=sys.stderr)
             import traceback
             if args.verbose:
                 traceback.print_exc()

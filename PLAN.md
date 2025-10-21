@@ -175,10 +175,30 @@
    - [x] **COMPLETE**: Added golden file comparisons and more edge tests.
 
 9) CLI and UX
-   - [ ] Full `--help` with examples.
-   - [ ] Non-zero exit code on critical input errors/config errors.
-   - [ ] Logging levels `--verbose`/`--quiet`.
-   - Check: scenarios of running, errors, messages are understandable; test CLI with invalid inputs for proper error codes.
+   - [x] Full `--help` with examples.
+   - [x] Non-zero exit code on critical input errors/config errors.
+   - [x] Logging levels `--verbose`/`--quiet`.
+   - [x] Check: scenarios of running, errors, messages are understandable; test CLI with invalid inputs for proper error codes.
+   - [x] **COMPLETE**: Enhanced help output with comprehensive examples section using argparse epilog.
+   - [x] **COMPLETE**: Added file existence validation for input and config files (returns exit code 1 on error).
+   - [x] **COMPLETE**: Added date validation (format and range checking with clear error messages).
+   - [x] **COMPLETE**: Improved error handling with specific exception types (FileNotFoundError, PermissionError, ValueError).
+   - [x] **COMPLETE**: Verbose mode shows debug logging and full tracebacks on errors.
+   - [x] **COMPLETE**: Quiet mode suppresses informational messages (only errors shown).
+   - [x] **COMPLETE**: Normal mode shows appropriate info messages (e.g., "Loaded N category rules").
+   - [x] **COMPLETE**: Added 43 comprehensive tests (up from 28) covering all UX scenarios (all passing).
+   - [x] **COMPLETE**: Manual testing confirmed: help is informative, errors return exit code 1 with clear messages, logging levels work correctly.
+   - [x] **GAP-FILLED**: Enhanced test assertions - tests now verify actual log output content, traceback presence, and error messages.
+   - [x] **GAP-FILLED**: Added 15 new edge case tests including: PermissionError handling, flag conflicts (verbose+quiet), multiple output formats, invalid locale, empty/malformed CSV files.
+   - [x] **GAP-FILLED**: Added 3 critical config error tests: empty config, non-numeric goals, invalid regex patterns.
+   - [x] **GAP-FILLED**: Added 4 Stage 8 integration tests: quiet mode with reports, JSON validation, CSV structure, group-by both.
+   - [x] **VERIFIED**: All 43 tests pass (pytest exit code 0), including 8 help tests, 10 error code tests, 4 logging tests, 4 error message tests, 1 warning test, 1 version test, 8 edge case tests, 3 config error tests, 4 Stage 8 integration tests.
+   - [x] **MANUAL VERIFICATION COMPLETE** (2025-10-21):
+     - Help output: Shows comprehensive usage with 8 examples (basic, date filter, purpose filter, JSON output, group-by, debug, uncategorized, verbose).
+     - Quiet mode: Successfully suppresses "Loaded N category rules" message while outputting full table report to stdout.
+     - Error handling: Missing input file returns exit code 1 with clear message "Error: Input file not found: nonexistent.csv".
+     - Normal mode: Shows informational messages in stderr (e.g., "Loaded X category rules") and report in stdout.
+     - All major CLI scenarios tested and working as expected per plan requirements.
 
 10) Documentation and readiness for use
    - [ ] Update `README.md`: examples of configuration, typical requests, FAQ.

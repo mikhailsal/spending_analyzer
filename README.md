@@ -15,6 +15,14 @@ python -m tools.spending_analyzer --input "./Выписка по счету_19_1
 python -m tools.spending_analyzer --input "./Выписка по счету_19_10_2025.csv" --config categories.rules --group-by both --output csv
 ```
 
+### Minimal usage
+
+If you provide only `--input`, the tool now generates a default table report (grouped by category) using the operation currency amounts:
+
+```bash
+python -m tools.spending_analyzer --input "./Выписка по счету_19_10_2025.csv"
+```
+
 ## Installation
 - Requires Python 3.10+
 - No external dependencies for stage 1
@@ -122,7 +130,7 @@ Use `--csv-mode` to control what to export:
 
 ### Other Options
 - `--verbose`: Enable debug logging
-- `--quiet`: Suppress informational messages
+- `--quiet`: Suppress informational messages (takes precedence over `--verbose`)
 - `--categories-ci`: Case-insensitive category matching
 - `--include-pending`: Include pending operations (not yet completed by bank)
 - `--debug`: Show first 5 transactions

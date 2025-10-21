@@ -19,17 +19,19 @@ from .models import CategoryRule, Transaction
 logger = logging.getLogger(__name__)
 
 
-def load_rules(config_path: str) -> List[CategoryRule]:
+def load_rules(config_path: str, *, strict: bool = False) -> List[CategoryRule]:
     """Load and parse category rules from config file.
     
     Args:
         config_path: Path to categories.rules file.
+        strict: If True, treat parsing errors as critical (raise ValueError).
+                If False (default), skip invalid lines with warnings.
         
     Returns:
         List of CategoryRule objects (ordered by priority: first to last).
         
     Raises:
-        ValueError: If config format is invalid or file doesn't exist.
+        ValueError: If config format is critically invalid (in strict mode or for unrecoverable errors).
         FileNotFoundError: If config file doesn't exist.
     """
     path = Path(config_path)
@@ -39,6 +41,7 @@ def load_rules(config_path: str) -> List[CategoryRule]:
     rules = []
     seen_masks = Counter()  # Track duplicate masks for warnings
     line_number = 0
+    error_lines = []  # Track lines with errors for strict mode
     
     with open(path, 'r', encoding='utf-8') as f:
         for line in f:
@@ -61,10 +64,14 @@ def load_rules(config_path: str) -> List[CategoryRule]:
             # Use rsplit to split from the right, since mask can contain colons (e.g., re:pattern)
             parts = line.rsplit(':', 2)
             if len(parts) != 3:
-                logger.warning(
+                error_msg = (
                     f"Line {line_number}: Invalid format (expected 3 fields separated by ':'). "
-                    f"Skipping: {line}"
+                    f"Line: {line}"
                 )
+                if strict:
+                    error_lines.append(error_msg)
+                else:
+                    logger.warning(error_msg + " Skipping.")
                 continue
             
             mask, category, goal_str = parts
@@ -74,11 +81,19 @@ def load_rules(config_path: str) -> List[CategoryRule]:
             
             # Validate fields
             if not mask:
-                logger.warning(f"Line {line_number}: Empty mask. Skipping: {line}")
+                error_msg = f"Line {line_number}: Empty mask. Line: {line}"
+                if strict:
+                    error_lines.append(error_msg)
+                else:
+                    logger.warning(error_msg + " Skipping.")
                 continue
             
             if not category:
-                logger.warning(f"Line {line_number}: Empty category. Skipping: {line}")
+                error_msg = f"Line {line_number}: Empty category. Line: {line}"
+                if strict:
+                    error_lines.append(error_msg)
+                else:
+                    logger.warning(error_msg + " Skipping.")
                 continue
             
             # Parse goal_in_day (supports comma and dot as decimal separator)
@@ -92,10 +107,14 @@ def load_rules(config_path: str) -> List[CategoryRule]:
                     )
                     goal_per_day = abs(goal_per_day)
             except (InvalidOperation, ValueError) as e:
-                logger.warning(
+                error_msg = (
                     f"Line {line_number}: Invalid goal value '{goal_str}' ({e}). "
-                    f"Skipping: {line}"
+                    f"Line: {line}"
                 )
+                if strict:
+                    error_lines.append(error_msg)
+                else:
+                    logger.warning(error_msg + " Skipping.")
                 continue
             
             # Detect if mask is regex (starts with 're:')
@@ -109,10 +128,14 @@ def load_rules(config_path: str) -> List[CategoryRule]:
                 try:
                     re.compile(mask)
                 except re.error as e:
-                    logger.warning(
+                    error_msg = (
                         f"Line {line_number}: Invalid regex '{mask}' ({e}). "
-                        f"Skipping: {line}"
+                        f"Line: {line}"
                     )
+                    if strict:
+                        error_lines.append(error_msg)
+                    else:
+                        logger.warning(error_msg + " Skipping.")
                     continue
             
             # Track duplicate masks
@@ -130,6 +153,11 @@ def load_rules(config_path: str) -> List[CategoryRule]:
                 is_regex=is_regex
             )
             rules.append(rule)
+    
+    # In strict mode, fail if any errors occurred
+    if strict and error_lines:
+        error_summary = "\n".join(error_lines)
+        raise ValueError(f"Config file has critical errors:\n{error_summary}")
     
     if not rules:
         logger.warning(f"No valid rules found in {config_path}")
