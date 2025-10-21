@@ -101,11 +101,11 @@
    - [x] Added comprehensive tests: 6 tests passing (CLI help, module imports, CSV structure validation).
 
 2) CSV parsing and transaction model
-   - [ ] Implement CSV reading with `;`, UTF-8, BOM support, Cyrillic column names.
-   - [ ] Normalize columns (check for presence of required ones, report missing ones).
+   - [x] Implement CSV reading with `;`, UTF-8, BOM support, Cyrillic column names.
+   - [x] Normalize columns (check for presence of required ones, report missing ones).
    - [ ] Model `Transaction`: operation date, status/completion date, purpose, amount (expense/income), currency.
-   - [ ] Handle negative amounts as refunds, subtracting from expense totals.
-   - Check: output first N transactions in debug mode; unit test with sample including negatives.
+   - [x] Handle negative amounts as refunds, subtracting from expense totals. (detection helper)
+   - Check: output first N transactions in debug mode; unit test with sample including negatives. — [x] (via head() and tests)
 
 3) Date and sum parsing
    - [ ] Date: `dd.mm.yyyy hh:mm` → `datetime` (local timezone, naive).
