@@ -5,7 +5,14 @@ A CLI tool to analyze bank statement CSVs, categorize expenses, and estimate "da
 ## Quick start
 
 ```bash
-python -m tools.spending_analyzer --input "./Выписка по счету_19_10_2025.csv" --group-by both
+# Generate a table report with categories
+python -m tools.spending_analyzer --input "./Выписка по счету_19_10_2025.csv" --config categories.rules
+
+# Generate JSON output
+python -m tools.spending_analyzer --input "./Выписка по счету_19_10_2025.csv" --config categories.rules --output json
+
+# Generate CSV with categories and dates
+python -m tools.spending_analyzer --input "./Выписка по счету_19_10_2025.csv" --config categories.rules --group-by both --output csv
 ```
 
 ## Installation
@@ -51,6 +58,111 @@ re:Вкусвилл|Магнит|Дикси:Продукты:200
 ```
 
 You can enable case-insensitive matching from the CLI with `--categories-ci` when using features that categorize (e.g., uncategorized top purposes).
+
+## Output Formats
+
+The tool supports three output formats:
+
+### Table (default)
+Beautiful console table with Russian-style formatting:
+- Thousand separators: spaces (e.g., "1 234,56")
+- Decimal separator: comma
+- Currency symbols: ₽ for RUB, $ for USD, € for EUR, £ for GBP
+- Categories sorted by total expense
+- Shows unassigned purposes (transactions not matching any category rule)
+
+```bash
+python -m tools.spending_analyzer --input "Выписка.csv" --config categories.rules
+```
+
+### JSON
+Structured JSON output for integrations:
+```bash
+python -m tools.spending_analyzer --input "Выписка.csv" --config categories.rules --output json
+```
+
+Output structure:
+```json
+{
+  "period": {"date_from": "...", "date_to": "...", "period_days": 10},
+  "currency": "RUB",
+  "summary": {"total_sum": 1234.56, "total_count": 10, "average_per_day": 123.46},
+  "by_category": {...},
+  "by_date": {...},
+  "unassigned_purposes": [...]
+}
+```
+
+### CSV
+CSV output with semicolon separator for Excel compatibility:
+```bash
+python -m tools.spending_analyzer --input "Выписка.csv" --config categories.rules --output csv
+```
+
+Use `--csv-mode` to control what to export:
+- `category` (default): category aggregates only
+- `date`: daily totals only
+- `both`: both category and date tables
+
+## CLI Options
+
+### Report Generation
+- `--config PATH`: Path to categories.rules file (enables categorized reports)
+- `--output {table,json,csv}`: Output format (default: table)
+- `--group-by {category,date,both}`: Group by category, date, or both (default: category)
+- `--csv-mode {category,date,both}`: CSV output mode (default: category)
+
+### Filtering
+- `--date-from YYYY-MM-DD`: Start date (inclusive)
+- `--date-to YYYY-MM-DD`: End date (inclusive)
+- `--purpose-include TEXT`: Include only matching transactions (supports `re:` prefix for regex)
+- `--purpose-exclude TEXT`: Exclude matching transactions (supports `re:` prefix for regex)
+- `--currency CODE`: Filter by currency (e.g., RUB, USD)
+- `--amount-source {operation,account}`: Which amount columns to use (default: operation)
+
+### Other Options
+- `--verbose`: Enable debug logging
+- `--quiet`: Suppress informational messages
+- `--categories-ci`: Case-insensitive category matching
+- `--include-pending`: Include pending operations (not yet completed by bank)
+- `--debug`: Show first 5 transactions
+- `--count`: Show transaction counts before/after filtering
+- `--uncategorized-top N`: Show top-N uncategorized purposes
+
+## Examples
+
+### Basic usage
+```bash
+# Generate table report for all transactions
+python -m tools.spending_analyzer --input "Выписка.csv" --config categories.rules
+
+# Filter by date range
+python -m tools.spending_analyzer --input "Выписка.csv" --config categories.rules \
+  --date-from 2025-10-01 --date-to 2025-10-31
+
+# Filter by purpose (show only grocery stores)
+python -m tools.spending_analyzer --input "Выписка.csv" --config categories.rules \
+  --purpose-include "re:Вкусвилл|Магнит|Дикси"
+
+# Generate JSON for a specific week
+python -m tools.spending_analyzer --input "Выписка.csv" --config categories.rules \
+  --date-from 2025-10-12 --date-to 2025-10-19 --output json
+```
+
+### Advanced usage
+```bash
+# Show categories and daily breakdown in table
+python -m tools.spending_analyzer --input "Выписка.csv" --config categories.rules \
+  --group-by both
+
+# Export to CSV with both categories and dates
+python -m tools.spending_analyzer --input "Выписка.csv" --config categories.rules \
+  --output csv --csv-mode both > report.csv
+
+# Debug mode: see raw transactions after filtering
+python -m tools.spending_analyzer --input "Выписка.csv" --debug --count \
+  --date-from 2025-10-01 --purpose-exclude "В обработке"
+```
 
 ## Project structure
 - `tools/spending_analyzer/spending_analyzer/` — source package

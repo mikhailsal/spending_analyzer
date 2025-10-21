@@ -452,18 +452,15 @@ def test_aggregate_by_category_zero_sum():
 # ==============================
 
 def test_aggregate_by_date_basic():
-    """Basic date aggregation."""
-    trans1 = make_transaction(datetime(2025, 10, 10, 10, 0), expense=Decimal("100.00"))
-    trans2 = make_transaction(datetime(2025, 10, 10, 14, 30), expense=Decimal("200.00"))
-    trans3 = make_transaction(datetime(2025, 10, 15, 18, 45), expense=Decimal("150.00"))
+    """Two transactions on different days should aggregate separately."""
+    trans1 = make_transaction(datetime(2025, 10, 15, 10, 0), expense=Decimal("100.00"))
+    trans2 = make_transaction(datetime(2025, 10, 16, 14, 30), expense=Decimal("200.00"))
     
-    result = aggregate_by_date([trans1, trans2, trans3])
+    result = aggregate_by_date([trans1, trans2])
     
-    assert "2025-10-10" in result
-    assert result["2025-10-10"] == Decimal("300.00")
-    
-    assert "2025-10-15" in result
-    assert result["2025-10-15"] == Decimal("150.00")
+    assert len(result) == 2
+    assert result["2025-10-15"] == {"sum": Decimal("100.00"), "count": 1}
+    assert result["2025-10-16"] == {"sum": Decimal("200.00"), "count": 1}
 
 
 def test_aggregate_by_date_with_refunds():
@@ -475,7 +472,8 @@ def test_aggregate_by_date_with_refunds():
     result = aggregate_by_date([trans1, trans2, trans3])
     
     # 500 - 200 + 100 = 400
-    assert result["2025-10-10"] == Decimal("400.00")
+    assert result["2025-10-10"]["sum"] == Decimal("400.00")
+    assert result["2025-10-10"]["count"] == 3
 
 
 def test_aggregate_by_date_sorted():
@@ -502,7 +500,7 @@ def test_aggregate_by_date_single_transaction():
     trans = make_transaction(datetime(2025, 10, 15, 10, 0), expense=Decimal("123.45"))
     result = aggregate_by_date([trans])
     
-    assert result == {"2025-10-15": Decimal("123.45")}
+    assert result == {"2025-10-15": {"sum": Decimal("123.45"), "count": 1}}
 
 
 def test_aggregate_by_date_different_times_same_day():
@@ -514,7 +512,8 @@ def test_aggregate_by_date_different_times_same_day():
     result = aggregate_by_date([trans1, trans2, trans3])
     
     assert len(result) == 1
-    assert result["2025-10-15"] == Decimal("150.00")
+    assert result["2025-10-15"]["sum"] == Decimal("150.00")
+    assert result["2025-10-15"]["count"] == 3
 
 
 def test_aggregate_by_date_zero_sum_day():
@@ -525,7 +524,8 @@ def test_aggregate_by_date_zero_sum_day():
     result = aggregate_by_date([trans1, trans2])
     
     assert "2025-10-15" in result
-    assert result["2025-10-15"] == Decimal("0.00")
+    assert result["2025-10-15"]["sum"] == Decimal("0.00")
+    assert result["2025-10-15"]["count"] == 2
 
 
 # ==============================
@@ -608,7 +608,7 @@ def test_integration_with_sample_csv():
         assert date_key[7] == '-'
     
     # Verify total across all dates matches category total
-    total_by_date = sum(date_result.values())
+    total_by_date = sum(d["sum"] for d in date_result.values())
     assert total_by_date == total_sum, f"Date total {total_by_date} != Category total {total_sum}"
     
     # Verify period calculation
@@ -695,9 +695,9 @@ def test_manual_calculation_verification():
     # Verify date aggregation
     date_result = aggregate_by_date([trans1, trans2, trans3])
     
-    assert date_result["2025-10-10"] == Decimal("200.00")
-    assert date_result["2025-10-12"] == Decimal("300.00")
-    assert date_result["2025-10-14"] == Decimal("500.00")
+    assert date_result["2025-10-10"]["sum"] == Decimal("200.00")
+    assert date_result["2025-10-12"]["sum"] == Decimal("300.00")
+    assert date_result["2025-10-14"]["sum"] == Decimal("500.00")
 
 
 def test_edge_case_all_refunds():
@@ -742,7 +742,7 @@ def test_edge_case_negative_daily_total():
     result = aggregate_by_date([trans1, trans2, trans3])
     
     # 100 - 500 + 50 = -350 (net refund for the day)
-    assert result["2025-10-15"] == Decimal("-350.00")
+    assert result["2025-10-15"]["sum"] == Decimal("-350.00")
 
 
 def test_edge_case_multi_currency_transactions():
@@ -1136,7 +1136,7 @@ def test_performance_large_dataset_dates():
     
     # Verify correctness
     assert len(result) > 0
-    total = sum(result.values())
+    total = sum(d["sum"] for d in result.values())
     assert total == Decimal("500000.00")  # 10000 * 50
 
 

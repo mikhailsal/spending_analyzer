@@ -1,11 +1,15 @@
 import argparse
 from datetime import datetime
+from decimal import Decimal
 from . import __version__
 from .csv_reader import head, read_csv
 from .models import Transaction
-from .categorizer import load_rules, get_uncategorized_purposes
+from .categorizer import load_rules, categorize_transaction, get_uncategorized_purposes
 from .filters import filter_by_date, filter_by_purpose, filter_by_currency
+from .aggregates import aggregate_by_category, aggregate_by_date, calculate_period_days
+from .reporters import format_table_report, format_json_report, format_csv_report, collect_unassigned_purposes
 import sys
+import locale
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -87,9 +91,58 @@ def build_parser() -> argparse.ArgumentParser:
         help="Use case-insensitive matching for category rules",
     )
     parser.add_argument(
+        "--group-by",
+        dest="group_by",
+        choices=["category", "date", "both"],
+        default="category",
+        help="Group expenses by category, date, or both",
+    )
+    parser.add_argument(
+        "--output",
+        dest="output_formats",
+        choices=["table", "json", "csv"],
+        action="append",
+        default=[],  # Changed from ["table"]
+        help="Output format(s) - can be specified multiple times (default: table)",
+    )
+    parser.add_argument(
+        "--csv-mode",
+        dest="csv_mode",
+        choices=["category", "date", "both"],
+        default="category",
+        help="CSV output mode: category, date, or both (only for --output csv)",
+    )
+    parser.add_argument(
+        "--verbose",
+        action="store_true",
+        help="Enable verbose logging",
+    )
+    parser.add_argument(
+        "--quiet",
+        action="store_true",
+        help="Suppress informational messages",
+    )
+    parser.add_argument(
         "--version",
         action="version",
         version=f"spending-analyzer {__version__}",
+    )
+    parser.add_argument(
+        "--decimal-separator",
+        choices=["comma", "dot"],
+        default="comma",
+        help="Decimal separator for formatted numbers (default: comma)",
+    )
+    parser.add_argument(
+        "--unassigned-top-n",
+        type=int,
+        default=10,
+        help="Number of top unassigned purposes to show (default: 10, 0 for all)",
+    )
+    parser.add_argument(
+        "--locale",
+        default="ru_RU",
+        help="Locale for date and number formatting (default: ru_RU)",
     )
     return parser
 
@@ -98,9 +151,36 @@ def main() -> int:
     parser = build_parser()
     args = parser.parse_args()
     
-    if args.debug or args.count or args.uncategorized_top:
+    # Set locale
+    try:
+        locale.setlocale(locale.LC_ALL, args.locale)
+    except locale.Error:
+        print(f"Warning: Locale '{args.locale}' not available. Using default.", file=sys.stderr)
+    
+    # Set up logging
+    import logging
+    if args.verbose:
+        logging.basicConfig(level=logging.DEBUG, format='%(levelname)s: %(message)s')
+    elif args.quiet:
+        logging.basicConfig(level=logging.ERROR, format='%(levelname)s: %(message)s')
+    else:
+        logging.basicConfig(level=logging.INFO, format='%(levelname)s: %(message)s')
+    
+    # Check if this is a reporting request (new in Stage 8)
+    # Consider it a report request if:
+    # 1. User explicitly changed output format OR
+    # 2. User explicitly changed grouping OR
+    # 3. User provided a config file (implying they want categorized report)
+    is_report_request = (
+        len(args.output_formats) > 0 and  # Always true now, but for logic
+        (len(args.output_formats) > 1 or any(f != "table" for f in args.output_formats) or
+        args.group_by != "category" or
+        args.config is not None)
+    )
+    
+    if args.debug or args.count or args.uncategorized_top or is_report_request:
         if not args.input:
-            print("--debug, --count and --uncategorized-top require --input", file=sys.stderr)
+            print("Error: --input is required for analysis operations", file=sys.stderr)
             return 1
         
         try:
@@ -177,12 +257,126 @@ def main() -> int:
                         print(f"- {purpose}: {total}")
                 else:
                     print("\nNo uncategorized expenses found.")
+            
+            # Stage 8: Generate reports
+            if is_report_request:
+                # Load rules if provided
+                rules = []
+                if args.config:
+                    try:
+                        rules = load_rules(args.config)
+                        if not args.quiet:
+                            print(f"Loaded {len(rules)} category rules from {args.config}", file=sys.stderr)
+                    except Exception as e:
+                        print(f"Warning: Failed to load rules from {args.config}: {e}. Proceeding without rules.", file=sys.stderr)
+                        rules = []
+                
+                # Categorize transactions
+                for txn in transactions:
+                    txn.category = categorize_transaction(
+                        txn,
+                        rules,
+                        case_insensitive=args.categories_ci
+                    )
+                
+                # Parse date filters for period calculation
+                date_from_obj = None
+                date_to_obj = None
+                if date_from:
+                    date_from_obj = date_from.date()
+                if date_to:
+                    date_to_obj = date_to.date()
+                
+                # Calculate period days
+                period_days = calculate_period_days(transactions, date_from_obj, date_to_obj)
+                
+                # Build aggregates based on group_by
+                aggregates = {}
+                
+                if args.group_by in ('category', 'both'):
+                    by_category = aggregate_by_category(
+                        transactions,
+                        rules,
+                        period_days,
+                        amount_source=args.amount_source,
+                        date_from=date_from_obj,
+                        date_to=date_to_obj
+                    )
+                    aggregates['by_category'] = by_category
+                
+                if args.group_by in ('date', 'both'):
+                    by_date = aggregate_by_date(
+                        transactions,
+                        amount_source=args.amount_source
+                    )
+                    aggregates['by_date'] = by_date
+                
+                # Calculate totals
+                total_sum = Decimal(0)
+                total_count = 0
+                
+                from .aggregates import get_expense_amount
+                for txn in transactions:
+                    expense = get_expense_amount(txn, args.amount_source)
+                    if expense is not None:
+                        total_sum += expense
+                    total_count += 1
+                
+                aggregates['total_sum'] = total_sum
+                aggregates['total_count'] = total_count
+                
+                # Collect unassigned purposes
+                unassigned = collect_unassigned_purposes(
+                    transactions,
+                    amount_source=args.amount_source,
+                    top_n=args.unassigned_top_n
+                )
+                aggregates['unassigned_purposes'] = unassigned
+                
+                # Build period info
+                date_from_str = args.date_from or 'N/A'
+                date_to_str = args.date_to or 'N/A'
+                period_info = {
+                    'date_from': date_from_str,
+                    'date_to': date_to_str,
+                    'period_days': period_days,
+                    'filters': {
+                        'purpose_include': args.purpose_include,
+                        'purpose_exclude': args.purpose_exclude,
+                        'currency': args.currency,
+                    }
+                }
+                
+                # Determine currency (from first transaction or default to RUB)
+                currency = "RUB"
+                if transactions:
+                    if args.amount_source == "operation":
+                        currency = transactions[0].operation_currency
+                    else:
+                        currency = transactions[0].account_currency
+                
+                # Format and output report
+                decimal_sep = ',' if args.decimal_separator == 'comma' else '.'
+                
+                for output_format in args.output_formats:
+                    if output_format == "table":
+                        report = format_table_report(aggregates, period_info, currency, decimal_separator=decimal_sep)
+                        print(report)
+                    elif output_format == "json":
+                        report = format_json_report(aggregates, period_info, currency, decimal_separator=decimal_sep)
+                        print(report)
+                    elif output_format == "csv":
+                        report = format_csv_report(aggregates, period_info, currency, args.csv_mode, decimal_separator=decimal_sep)
+                        print(report)
                     
         except Exception as e:
             print(f"Error reading CSV: {e}", file=sys.stderr)
+            import traceback
+            if args.verbose:
+                traceback.print_exc()
             return 1
     
-    # Stage 4: filters implemented
+    # Stage 8: reports implemented
     return 0
 
 

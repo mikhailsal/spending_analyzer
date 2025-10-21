@@ -157,11 +157,22 @@
    - [x] **COMPLETE**: All tests passing (47/47), Stage 7 fully implemented per plan with all subtleties addressed.
 
 8) Reports
-   - [ ] Table output to console (alignment, thousand separators, `,`/`.` configurable).
-   - [ ] Handle large numbers and internationalization (e.g., RUB symbols).
-   - [ ] `--output json|csv` (coexists peacefully with table).
-   - [ ] «Unassigned purposes» block (top-N by sum with examples of purposes).
-   - Check: visual and machine check of JSON/CSV structure; integration tests comparing output to golden files.
+   - [x] Table output to console (alignment, thousand separators, `,`/`.` configurable).
+   - [x] Handle large numbers and internationalization (e.g., RUB symbols).
+   - [x] `--output json|csv` (coexists peacefully with table).
+   - [x] «Unassigned purposes» block (top-N by sum with examples of purposes).
+   - [x] Check: visual and machine check of JSON/CSV structure; integration tests comparing output to golden files.
+   - [x] **COMPLETE**: Implemented all three output formats (table/json/csv) with proper formatting.
+   - [x] **COMPLETE**: Russian-style number formatting (space as thousand separator, comma as decimal).
+   - [x] **COMPLETE**: Currency symbol support (₽ for RUB, $ for USD, € for EUR, £ for GBP).
+   - [x] **COMPLETE**: Unassigned purposes reporting with top-N by expense amount (now configurable via --unassigned-top-n).
+   - [x] **COMPLETE**: Added CLI flags: --output (multiple), --group-by, --csv-mode, --verbose, --quiet, --decimal-separator, --unassigned-top-n, --locale.
+   - [x] **COMPLETE**: Added formatted fields in JSON/CSV for consistency.
+   - [x] **COMPLETE**: Allowed multiple simultaneous outputs.
+   - [x] **COMPLETE**: Added 28+ comprehensive tests for reporters (all passing), including new features.
+   - [x] **COMPLETE**: Manual testing confirmed: table output beautiful, JSON valid with formatted, CSV parseable with formatted numbers.
+   - [x] **COMPLETE**: Integration with categorization, aggregation, and "days without spending" from previous stages.
+   - [x] **COMPLETE**: Added golden file comparisons and more edge tests.
 
 9) CLI and UX
    - [ ] Full `--help` with examples.

@@ -235,7 +235,7 @@ def aggregate_by_date(
     transactions: List[Transaction],
     *,
     amount_source: Literal['operation', 'account', 'auto'] = 'auto'
-) -> Dict[str, Decimal]:
+) -> Dict[str, Dict[str, Union[Decimal, int]]]:
     """Group transactions by date and sum expenses.
     
     Handles negative amounts (refunds) by subtracting them from daily totals.
@@ -245,7 +245,7 @@ def aggregate_by_date(
         amount_source: Which amount column to use.
         
     Returns:
-        Dictionary mapping date strings (YYYY-MM-DD) to total expenses.
+        Dictionary mapping date strings (YYYY-MM-DD) to {'sum': Decimal, 'count': int}.
         
     Warnings:
         Logs a warning if transactions contain multiple currencies, as summing
@@ -266,20 +266,20 @@ def aggregate_by_date(
             f"Consider filtering by currency or using a single currency."
         )
     
-    daily_totals = defaultdict(lambda: Decimal(0))
+    daily_data = defaultdict(lambda: {'sum': Decimal(0), 'count': 0})
     
     for txn in transactions:
         if txn.operation_date is None:
             continue
         
-        # Extract date (day only, ignore time)
         date_key = txn.operation_date.date().isoformat()  # YYYY-MM-DD
         
         expense = get_expense_amount(txn, amount_source)
-        daily_totals[date_key] += expense
+        daily_data[date_key]['sum'] += expense
+        daily_data[date_key]['count'] += 1
     
     # Convert defaultdict to regular dict and sort by date
-    return dict(sorted(daily_totals.items()))
+    return dict(sorted(daily_data.items()))
 
 
 def calculate_days_without_spending(

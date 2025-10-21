@@ -257,7 +257,7 @@ def test_cli_no_input_with_count_fails():
     """CLI --count without --input should fail."""
     result = run_cli("--count")
     assert result.returncode == 1
-    assert "--debug, --count and --uncategorized-top require --input" in result.stderr
+    assert "--input is required for analysis operations" in result.stderr
 
 
 def test_cli_no_input_with_filters_succeeds():
