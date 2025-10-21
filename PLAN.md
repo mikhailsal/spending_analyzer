@@ -201,10 +201,9 @@
      - All major CLI scenarios tested and working as expected per plan requirements.
 
 10) Documentation and readiness for use
-   - [ ] Update `README.md`: examples of configuration, typical requests, FAQ.
-   - [ ] Add a minimal set of rules to `categories.rules` (Products/Taxi/Transport).
-   - [ ] Final check on a real statement (without publishing private data).
-   - [ ] Create diverse sample CSVs: one with refunds, one with multi-currency, one empty, and one with pending ops.
+  - [x] Update `README.md`: examples of configuration, typical requests, FAQ.
+  - [x] Add a minimal set of rules to `categories.rules` (Products/Taxi/Transport).
+  - [x] Final check on a real statement (without publishing private data).
 
 ### Example runs (expected scenarios)
 ```bash

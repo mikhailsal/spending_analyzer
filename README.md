@@ -67,6 +67,12 @@ re:Вкусвилл|Магнит|Дикси:Продукты:200
 
 You can enable case-insensitive matching from the CLI with `--categories-ci` when using features that categorize (e.g., uncategorized top purposes).
 
+#### Minimal example
+
+```bash
+python -m tools.spending_analyzer --input "./Выписка по счету_19_10_2025.csv"
+```
+
 ## Output Formats
 
 The tool supports three output formats:
@@ -171,6 +177,26 @@ python -m tools.spending_analyzer --input "Выписка.csv" --config categori
 python -m tools.spending_analyzer --input "Выписка.csv" --debug --count \
   --date-from 2025-10-01 --purpose-exclude "В обработке"
 ```
+
+## FAQ
+
+1. **How do I include pending operations?**
+   - Use the `--include-pending` flag. This will include transactions marked as "В обработке" or similar statuses.
+
+2. **How does the "days without spending" formula work?**
+   - We use the formula: N = max(0, ceil(S/G - D)), where S is the total expenses for the period, G is the category goal per day, and D is the number of days in the analyzed period. If S ≤ G × D, then N = 0.
+
+3. **What happens if my goal is 0?**
+   - If G = 0 and S > 0, the goal is considered unreachable without complete abstention from spending; the output format is configurable (∞, —, or text). If S ≤ 0, then N = 0.
+
+4. **How are numbers formatted in the output?**
+   - Thousand separators are spaces (e.g., "1 234,56"), decimal separator is a comma. Currency symbols are ₽ for RUB, $ for USD, € for EUR, £ for GBP.
+
+5. **Are categories case-sensitive?**
+   - By default, categories are case-sensitive. You can enable case-insensitive matching with `--categories-ci`.
+
+6. **How does the tool handle multi-currency statements?**
+   - The tool is designed to work with Russian bank statements (RUB) by default. If you need to handle other currencies, you would need to adjust the `categories.rules` file to include currency-specific rules and ensure the `--currency` option is used correctly.
 
 ## Project structure
 - `tools/spending_analyzer/spending_analyzer/` — source package
