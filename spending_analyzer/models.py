@@ -41,7 +41,44 @@ class Transaction:
     card_number: str
     category: str = "Other"
     
-    # TODO: Add validation and helper methods in Stage 2
+    def __post_init__(self):
+        if self.operation_date is None:
+            raise ValueError("operation_date is required")
+        if not self.operation_currency:
+            raise ValueError("operation_currency is required")
+        # Additional validations can be added as needed
+    
+    @classmethod
+    def from_dict(cls, row: dict[str, str]) -> 'Transaction':
+        # Basic parsing - full parsing in parsers.py (Stage 3), but stubs here for integration
+        op_date_str = row.get("Дата операции", "")
+        try:
+            op_date = datetime.strptime(op_date_str, "%d.%m.%Y %H:%M") if op_date_str else None
+        except ValueError:
+            op_date = None
+        
+        def parse_decimal(s: str) -> Optional[Decimal]:
+            if not s:
+                return None
+            cleaned = s.replace(" ", "").replace(",", ".").strip()
+            try:
+                return Decimal(cleaned)
+            except:
+                return None
+        
+        return cls(
+            operation_date=op_date,
+            completed_date=row.get("Выполнено банком", ""),
+            document_number=row.get("Номер документа", ""),
+            income_amount_operation=parse_decimal(row.get("Сумма в валюте операции (поступления)", "")),
+            expense_amount_operation=parse_decimal(row.get("Сумма в валюте операции (расходы)", "")),
+            operation_currency=row.get("Валюта операции", ""),
+            income_amount_account=parse_decimal(row.get("Сумма в валюте счета (поступления)", "")),
+            expense_amount_account=parse_decimal(row.get("Сумма в валюте счета (расходы)", "")),
+            account_currency=row.get("Валюта счета", ""),
+            purpose=row.get("Детали операции (назначение платежа)", ""),
+            card_number=row.get("Номер карты", ""),
+        )
 
 
 @dataclass

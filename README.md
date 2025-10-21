@@ -30,7 +30,9 @@ The tool expects Russian bank statement CSVs with the following structure:
   - Детали операции (назначение платежа)
   - Номер карты
 
-See `sample/Выписка.csv` for a realistic example (9 transactions from production data).
+See `sample/Выписка.csv` for a realistic example (11 transactions: 9 completed + 2 pending).
+
+By default, pending operations (e.g., rows with `Выполнено банком` like `В обработке <sup>2</sup>`) are excluded from analysis. Use `--include-pending` to include them.
 
 ## Category Configuration
 Edit `categories.rules` to define spending categories and daily goals:

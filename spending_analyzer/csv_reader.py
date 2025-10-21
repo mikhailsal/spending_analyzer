@@ -7,7 +7,12 @@ from __future__ import annotations
 
 import csv
 from pathlib import Path
-from typing import List, Dict
+from typing import List, Dict, Optional
+from datetime import datetime
+import logging
+from decimal import Decimal
+
+from .models import Transaction
 
 
 # Required columns as they appear in the CSV header (11 columns)
@@ -26,14 +31,26 @@ REQUIRED_COLUMNS = [
 ]
 
 
-def read_csv(file_path: str) -> List[Dict[str, str]]:
+def _is_completed_date_string(s: Optional[str]) -> bool:
+    if not s or not isinstance(s, str):
+        return False
+    s = s.strip()
+    try:
+        # Bank puts just a date like "14.10.2025" for completed ops
+        datetime.strptime(s, "%d.%m.%Y")
+        return True
+    except Exception:
+        return False
+
+
+def read_csv(file_path: str, include_pending: bool = False) -> List[Transaction]:
     """Read and validate CSV bank statement.
     
     Args:
         file_path: Path to the CSV file.
         
     Returns:
-        List of raw transaction dictionaries (values left as strings).
+        List of Transaction objects (with basic parsing applied).
         
     Raises:
         ValueError: If required columns are missing.
@@ -43,10 +60,8 @@ def read_csv(file_path: str) -> List[Dict[str, str]]:
     if not path.exists():
         raise FileNotFoundError(f"CSV file not found: {file_path}")
 
-    # utf-8-sig handles BOM if present
     with path.open("r", encoding="utf-8-sig", newline="") as f:
         reader = csv.DictReader(f, delimiter=";")
-        # Validate header
         if reader.fieldnames is None:
             raise ValueError("CSV appears to have no header row")
 
@@ -57,50 +72,43 @@ def read_csv(file_path: str) -> List[Dict[str, str]]:
                 "CSV missing required columns: " + ", ".join(missing)
             )
 
-        rows: List[Dict[str, str]] = []
+        transactions: List[Transaction] = []
         for raw in reader:
             if raw is None:
                 continue
-            # Leave values as-is (strings); trim outer whitespace without touching internal spaces
-            normalized: Dict[str, str] = {}
+            normalized: dict[str, str] = {}
             for key, value in raw.items():
                 k = key.strip() if isinstance(key, str) else key
                 v = value.strip() if isinstance(value, str) else value
                 normalized[k] = v
-            # Skip fully empty lines
             if all((v == "" or v is None) for v in normalized.values()):
                 continue
-            rows.append(normalized)
 
-        return rows
+            # By default, skip operations that are not completed by bank (e.g., "В обработке ...")
+            if not include_pending and not _is_completed_date_string(normalized.get("Выполнено банком")):
+                continue
+            
+            try:
+                trans = Transaction.from_dict(normalized)
+                transactions.append(trans)
+            except ValueError as e:
+                logging.warning(f"Skipping invalid row: {e}")
+                continue
+
+        return transactions
 
 
-def head(file_path: str, n: int) -> List[Dict[str, str]]:
-    """Return the first N transaction rows from a CSV (after validation)."""
+def head(file_path: str, n: int, include_pending: bool = False) -> List[Transaction]:
     if n <= 0:
         return []
-    rows = read_csv(file_path)
-    return rows[:n]
+    transactions = read_csv(file_path, include_pending=include_pending)
+    return transactions[:n]
 
 
-def is_negative_amount(amount_str: str) -> bool:
-    """Detect whether a string amount represents a negative value.
-    
-    This does not parse the amount; it checks leading minus sign after trimming spaces.
-    Parsing to numbers is implemented in Stage 3.
-    """
-    if not isinstance(amount_str, str):
-        return False
-    s = amount_str.strip()
-    return s.startswith("-") and any(ch.isdigit() for ch in s)
+# Note: is_negative_amount and is_refund_expense may need updates for Decimal
+def is_negative_amount(amount: Optional[Decimal]) -> bool:
+    return amount is not None and amount < 0
 
-
-def is_refund_expense(row: Dict[str, str]) -> bool:
-    """Return True if the expense amount in operation currency is negative (refund).
-    
-    The negative sign indicates a refund that should reduce expense totals in later stages.
-    """
-    key = "Сумма в валюте операции (расходы)"
-    value = row.get(key, "")
-    return is_negative_amount(value)
+def is_refund_expense(trans: Transaction) -> bool:
+    return is_negative_amount(trans.expense_amount_operation)
 

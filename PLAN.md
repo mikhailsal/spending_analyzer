@@ -103,7 +103,7 @@
 2) CSV parsing and transaction model
    - [x] Implement CSV reading with `;`, UTF-8, BOM support, Cyrillic column names.
    - [x] Normalize columns (check for presence of required ones, report missing ones).
-   - [ ] Model `Transaction`: operation date, status/completion date, purpose, amount (expense/income), currency.
+   - [x] Model `Transaction`: operation date, status/completion date, purpose, amount (expense/income), currency.
    - [x] Handle negative amounts as refunds, subtracting from expense totals. (detection helper)
    - Check: output first N transactions in debug mode; unit test with sample including negatives. — [x] (via head() and tests)
 
