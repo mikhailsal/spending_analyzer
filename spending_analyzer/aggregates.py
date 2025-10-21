@@ -1,10 +1,11 @@
 """Aggregation and metrics calculation.
 
 Stage 6: Implements grouping by category/date, average calculations, and goal comparisons.
+Stage 7: Implements "days without spending" calculation.
 """
 
-from typing import List, Dict, Optional, Literal
-from decimal import Decimal
+from typing import List, Dict, Optional, Literal, Union
+from decimal import Decimal, ROUND_CEILING
 from datetime import datetime, date
 from collections import defaultdict
 import math
@@ -13,6 +14,16 @@ import logging
 from .models import Transaction, CategoryRule
 
 logger = logging.getLogger(__name__)
+
+
+# Configuration for unreachable goal output
+class UnreachableGoalFormat:
+    """Configuration options for formatting unreachable goals."""
+    INF = 'inf'  # Return float('inf')
+    DASH = 'dash'  # Return '—' string
+    TEXT = 'text'  # Return descriptive text
+    
+    VALID_FORMATS = {INF, DASH, TEXT}
 
 
 def calculate_period_days(
@@ -116,7 +127,8 @@ def aggregate_by_category(
     *,
     amount_source: Literal['operation', 'account', 'auto'] = 'auto',
     date_from: Optional[date] = None,
-    date_to: Optional[date] = None
+    date_to: Optional[date] = None,
+    unreachable_format: str = UnreachableGoalFormat.INF
 ) -> Dict[str, dict]:
     """Group transactions by category and calculate metrics.
     
@@ -130,6 +142,7 @@ def aggregate_by_category(
         amount_source: Which amount column to use.
         date_from: Explicit start date for analysis period (optional).
         date_to: Explicit end date for analysis period (optional).
+        unreachable_format: How to format unreachable goals ('inf', 'dash', or 'text').
         
     Returns:
         Dictionary mapping category names to metrics:
@@ -138,6 +151,7 @@ def aggregate_by_category(
         - 'average_per_day': Average daily expense (Decimal)
         - 'goal_per_day': Daily spending goal for category (Decimal or None)
         - 'delta_to_goal': Difference between average and goal (Decimal or None)
+        - 'days_without_spending': Days needed to return to goal (int, float, str, or None)
         
     Warnings:
         Logs a warning if transactions contain multiple currencies, as summing
@@ -188,8 +202,22 @@ def aggregate_by_category(
         goal_per_day = goal_by_category.get(category)
         if goal_per_day is not None:
             delta_to_goal = average_per_day - goal_per_day
+            
+            # Calculate days without spending
+            try:
+                days_without_spending = calculate_days_without_spending(
+                    total_spent=total_sum,
+                    goal_per_day=goal_per_day,
+                    period_days=period_days,
+                    unreachable_format=unreachable_format
+                )
+            except ValueError as e:
+                # Log error for invalid goals but continue processing
+                logger.error(f"Error calculating days without spending for category '{category}': {e}")
+                days_without_spending = None
         else:
             delta_to_goal = None
+            days_without_spending = None
         
         result[category] = {
             'sum': total_sum,
@@ -197,6 +225,7 @@ def aggregate_by_category(
             'average_per_day': average_per_day,
             'goal_per_day': goal_per_day,
             'delta_to_goal': delta_to_goal,
+            'days_without_spending': days_without_spending,
         }
     
     return result
@@ -251,4 +280,134 @@ def aggregate_by_date(
     
     # Convert defaultdict to regular dict and sort by date
     return dict(sorted(daily_totals.items()))
+
+
+def calculate_days_without_spending(
+    total_spent: Decimal,
+    goal_per_day: Decimal,
+    period_days: int,
+    unreachable_format: str = UnreachableGoalFormat.INF
+) -> Union[int, float, str]:
+    """Calculate the number of "zero spending" days needed to return to the goal.
+    
+    Formula: N = max(0, ceil(S/G - D))
+    Where:
+    - S = total_spent (total expenses for the category)
+    - G = goal_per_day (daily spending goal)
+    - D = period_days (number of calendar days in the analyzed period)
+    
+    The logic is: we want (S) / (D + N) <= G, which means N >= S/G - D
+    
+    Args:
+        total_spent: Total amount spent in the category during the period.
+        goal_per_day: Daily spending goal for the category.
+        period_days: Number of calendar days in the analysis period.
+        unreachable_format: How to format unreachable goals ('inf', 'dash', or 'text').
+        
+    Returns:
+        Number of zero-spending days needed (int), or unreachable indicator based on format:
+        - 'inf': returns float('inf')
+        - 'dash': returns '—' string
+        - 'text': returns 'unreachable' string
+        
+    Raises:
+        ValueError: If goal_per_day is negative or unreachable_format is invalid.
+        
+    Special cases:
+        - If goal_per_day < 0: raises ValueError (invalid goal)
+        - If goal_per_day = 0 and total_spent > 0: returns unreachable indicator
+        - If goal_per_day = 0 and total_spent <= 0: returns 0 (already at/below goal)
+        - If total_spent <= 0 (all refunds): returns 0 (already below goal)
+        - If already at or below goal: returns 0
+        
+    Examples:
+        >>> calculate_days_without_spending(Decimal("1000"), Decimal("100"), 5)
+        5  # Need 5 zero days: 1000/(5+5)=100 per day
+        
+        >>> calculate_days_without_spending(Decimal("400"), Decimal("100"), 5)
+        0  # 400/5=80/day, already below goal
+        
+        >>> calculate_days_without_spending(Decimal("100"), Decimal("0"), 5)
+        inf  # Goal is zero, can't reach without complete abstention
+        
+        >>> calculate_days_without_spending(Decimal("100"), Decimal("0"), 5, 'dash')
+        '—'  # Goal is zero, formatted as dash
+    """
+    # Validate unreachable_format
+    if unreachable_format not in UnreachableGoalFormat.VALID_FORMATS:
+        raise ValueError(
+            f"Invalid unreachable_format '{unreachable_format}'. "
+            f"Must be one of: {', '.join(UnreachableGoalFormat.VALID_FORMATS)}"
+        )
+    
+    # Validate goal_per_day
+    if goal_per_day < Decimal("0"):
+        raise ValueError(
+            f"Invalid goal_per_day: {goal_per_day}. Daily goal cannot be negative."
+        )
+    
+    # Edge case: goal is zero
+    if goal_per_day == Decimal("0"):
+        if total_spent > Decimal("0"):
+            # Spent money with zero goal = unreachable without complete abstention
+            logger.warning(
+                f"Goal is zero but spent {total_spent}. "
+                f"Cannot reach goal without complete abstention from spending."
+            )
+            return _format_unreachable(unreachable_format)
+        else:
+            # No spending or refunds with zero goal = already at/below goal
+            return 0
+    
+    # Edge case: negative or zero spending (refunds exceed expenses)
+    if total_spent <= Decimal("0"):
+        return 0  # Already below goal
+    
+    # Calculate current average spending per day
+    current_avg = total_spent / Decimal(period_days)
+    
+    # If already at or below goal, no zero days needed
+    if current_avg <= goal_per_day:
+        return 0
+    
+    # Calculate N using the formula: N >= S/G - D
+    # We need: S / (D + N) <= G
+    # Rearranging: S <= G * (D + N)
+    # S <= G*D + G*N
+    # S - G*D <= G*N
+    # (S - G*D) / G <= N
+    # S/G - D <= N
+    
+    # Using Decimal division and ceiling
+    ratio = total_spent / goal_per_day  # S/G
+    days_needed = ratio - Decimal(period_days)  # S/G - D
+    
+    # Ceiling operation using Decimal.quantize
+    if days_needed <= Decimal("0"):
+        return 0
+    
+    # Round up to get integer number of days
+    # Use Decimal's quantize with ROUND_CEILING for proper ceiling
+    days_needed_ceil = days_needed.quantize(Decimal("1"), rounding=ROUND_CEILING)
+    
+    return int(days_needed_ceil)
+
+
+def _format_unreachable(format_type: str) -> Union[float, str]:
+    """Format unreachable goal indicator based on format type.
+    
+    Args:
+        format_type: One of 'inf', 'dash', or 'text'.
+        
+    Returns:
+        Formatted unreachable indicator.
+    """
+    if format_type == UnreachableGoalFormat.INF:
+        return float('inf')
+    elif format_type == UnreachableGoalFormat.DASH:
+        return '—'
+    elif format_type == UnreachableGoalFormat.TEXT:
+        return 'unreachable'
+    else:
+        return float('inf')  # Fallback
 
