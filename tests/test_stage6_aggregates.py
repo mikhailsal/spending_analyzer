@@ -556,11 +556,10 @@ def test_integration_with_sample_csv():
     # EXACT MANUAL VERIFICATION (based on actual categorization):
     # Completed transactions total: 5116.84 RUB
     # Categories (completed only, per current rules in categories.rules):
-    #   - Продукты: 106.90 RUB (Вкусвилл 405.90 - Возврат Вкусвилл 299.00)
-    #     Note: Магнолия and Красное not matched by regex "Вкусвилл|Магнит|Дикси"
-    #   - Такси: 629.00 RUB (Яндекс Go)
-    #   - Транспорт: 74.00 RUB (Московский транспорт)
-    #   - Other: 4306.94 RUB (СБП перевод 4000 + Магнолия 259.98 + Красное 196.96 - Возврат Магнолия 150.00)
+    #   - Продукты: 413.84 RUB (Вкусвилл 405.90 - Возврат Вкусвилл 299.00 + Магнолия 259.98 + Красное 196.96 - Возврат Магнолия 150.00)
+    #     Note: Магнолия and Красное ARE now matched by regex "Вкусвилл|Магнит|Дикси|Магнолия|Красное & Белое"
+    #   - Транспорт: 703.00 RUB (Яндекс Go 629.00 + Московский транспорт 74.00)
+    #   - Other: 4000.00 RUB (СБП перевод 4000)
     # Date range (completed): 2025-10-08 to 2025-10-16 = 9 days
     
     # Test category aggregation
@@ -572,22 +571,18 @@ def test_integration_with_sample_csv():
     
     # Verify individual categories match actual categorization
     assert "Продукты" in cat_result, "Продукты category should exist"
-    assert cat_result["Продукты"]["sum"] == Decimal("106.90"), \
-        f"Продукты expected 106.90, got {cat_result['Продукты']['sum']}"
-    assert cat_result["Продукты"]["count"] == 2, \
-        f"Продукты expected 2 transactions, got {cat_result['Продукты']['count']}"
-    
-    assert "Такси" in cat_result, "Такси category should exist"
-    assert cat_result["Такси"]["sum"] == Decimal("629.00"), \
-        f"Такси expected 629.00, got {cat_result['Такси']['sum']}"
+    assert cat_result["Продукты"]["sum"] == Decimal("413.84"), \
+        f"Продукты expected 413.84, got {cat_result['Продукты']['sum']}"
+    assert cat_result["Продукты"]["count"] == 5, \
+        f"Продукты expected 5 transactions, got {cat_result['Продукты']['count']}"
     
     assert "Транспорт" in cat_result, "Транспорт category should exist"
-    assert cat_result["Транспорт"]["sum"] == Decimal("74.00"), \
-        f"Транспорт expected 74.00, got {cat_result['Транспорт']['sum']}"
+    assert cat_result["Транспорт"]["sum"] == Decimal("703.00"), \
+        f"Транспорт expected 703.00, got {cat_result['Транспорт']['sum']}"
     
     assert "Other" in cat_result, "Other category should exist"
-    assert cat_result["Other"]["sum"] == Decimal("4306.94"), \
-        f"Other expected 4306.94, got {cat_result['Other']['sum']}"
+    assert cat_result["Other"]["sum"] == Decimal("4000.00"), \
+        f"Other expected 4000.00, got {cat_result['Other']['sum']}"
     
     # Check counts are positive
     for category, data in cat_result.items():

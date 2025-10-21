@@ -72,6 +72,7 @@
   - `--group-by category|date|both`
   - `--output table|json|csv` (default table)
   - `--locale ru_RU` (future; parser for sums/dates is already fixed for file format)
+- `--show-transactions` (show detailed transactions for each category)
 
 ### Project structure
 - Application folder: `tools/spending_analyzer/`

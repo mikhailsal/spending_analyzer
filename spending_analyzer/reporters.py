@@ -165,9 +165,9 @@ def format_table_report(
         lines.append("-" * 80)
         
         # Table header
-        header = f"{'Category':<25} {'Sum':>15} {'Goal/day':>12} {'Avg/day':>12} {'Δ':>12} {'Days⁰':>8}"
+        header = f"{'Category':<15} {'Sum':>15} {'Goal/day':>12} {'Avg/day':>12} {'Δ':>12} {'Days⁰':>8}"
         lines.append(header)
-        lines.append("-" * 80)
+        lines.append("-" * 84)
         
         # Sort categories by sum (descending)
         sorted_categories = sorted(
@@ -197,13 +197,11 @@ def format_table_report(
                 days_str = "—"
             
             # Truncate category name if too long
-            cat_display = category[:24] if len(category) > 24 else category
-            
-            row = f"{cat_display:<25} {sum_str:>15} {goal_str:>12} {avg_str:>12} {delta_str:>12} {days_str:>8}"
+            cat_display = category[:14] if len(category) > 14 else category
+
+            row = f"{cat_display:<15} {sum_str:>15} {goal_str:>12} {avg_str:>12} {delta_str:>12} {days_str:>8}"
             lines.append(row)
         
-        lines.append("")
-        lines.append("⁰ Days without spending needed to return to goal")
         lines.append("")
     
     # By date (optional)

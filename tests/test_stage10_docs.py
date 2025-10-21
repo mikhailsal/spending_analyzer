@@ -28,7 +28,7 @@ def test_categories_rules_minimal_set_present():
         line.strip() for line in rules_path.read_text(encoding="utf-8").splitlines()
         if line.strip() and not line.strip().startswith("#")
     ]
-    assert len(lines) >= 3
+    assert len(lines) >= 2
     categories = set()
     for line in lines:
         # Split from the right to handle masks like 're:...'
@@ -36,8 +36,8 @@ def test_categories_rules_minimal_set_present():
         if len(parts) == 3:
             # parts = [mask, category, goal]
             categories.add(parts[-2])
-    # Expect at least the minimal three categories
-    assert {"Продукты", "Такси", "Транспорт"}.issubset(categories)
+    # Expect at least the minimal two categories (Такси merged into Транспорт)
+    assert {"Продукты", "Транспорт"}.issubset(categories)
 
 
 def test_cli_help_shows_examples():

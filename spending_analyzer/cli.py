@@ -46,6 +46,10 @@ EXAMPLES:
   python -m tools.spending_analyzer --input "Выписка.csv" --config categories.rules \\
     --verbose
 
+  # Show detailed transactions in each category
+  python -m tools.spending_analyzer --input "Выписка.csv" --config categories.rules \\
+    --show-transactions
+
   # Minimal: just provide --input to get a default table report (category summary)
   python -m tools.spending_analyzer --input "Выписка.csv"
 
@@ -179,6 +183,11 @@ For more information, see README.md in the spending_analyzer directory.
         type=int,
         default=10,
         help="Number of top unassigned purposes to show (default: 10, 0 for all)",
+    )
+    parser.add_argument(
+        "--show-transactions",
+        action="store_true",
+        help="Show detailed transactions for each category",
     )
     parser.add_argument(
         "--locale",
@@ -363,7 +372,15 @@ def main() -> int:
                         rules,
                         case_insensitive=args.categories_ci
                     )
-                
+
+                # Collect transactions by category for detailed output
+                transactions_by_category = {}
+                for txn in transactions:
+                    category = txn.category
+                    if category not in transactions_by_category:
+                        transactions_by_category[category] = []
+                    transactions_by_category[category].append(txn)
+
                 # Parse date filters for period calculation
                 date_from_obj = None
                 date_to_obj = None
@@ -443,9 +460,39 @@ def main() -> int:
                 # Format and output report
                 decimal_sep = ',' if args.decimal_separator == 'comma' else '.'
                 
+                # Show detailed transactions by category if requested
+                if args.show_transactions and transactions_by_category:
+                    print("\n" + "=" * 80)
+                    print("DETAILED TRANSACTIONS BY CATEGORY")
+                    print("=" * 80)
+
+                    # Sort categories by total amount
+                    from .aggregates import get_expense_amount
+                    category_totals = {}
+                    for category, txns in transactions_by_category.items():
+                        total = sum(get_expense_amount(txn, args.amount_source) for txn in txns)
+                        category_totals[category] = total
+
+                    sorted_categories = sorted(category_totals.items(), key=lambda x: x[1], reverse=True)
+
+                    for category, total in sorted_categories:
+                        txns = transactions_by_category[category]
+                        print(f"\n{category}: {len(txns)} транзакций, Итого: {total:.2f} {currency}")
+                        print("-" * 60)
+
+                        # Sort transactions by date ascending (oldest first)
+                        sorted_txns = sorted(txns, key=lambda t: t.operation_date)
+
+                        for txn in sorted_txns:
+                            expense = get_expense_amount(txn, args.amount_source)
+                            date_str = txn.operation_date.strftime("%d.%m.%Y %H:%M") if txn.operation_date else "N/A"
+                            print(f"  {date_str} | {expense:>8.2f} {currency} | {txn.purpose}")
+
+                    print("\n" + "=" * 80)
+
                 # Default to table if no output format specified
                 output_formats = args.output_formats if args.output_formats else ["table"]
-                
+
                 for output_format in output_formats:
                     if output_format == "table":
                         report = format_table_report(aggregates, period_info, currency, decimal_separator=decimal_sep)
