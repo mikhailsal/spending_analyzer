@@ -101,7 +101,7 @@ class CategoryRule:
     goal_per_day: Decimal
     is_regex: bool = False
     
-    # TODO: Add matching logic in Stage 5
+    # Matching logic is implemented in categorizer._matches_rule
 
 
 # Additional aggregate data structures will be added in later stages

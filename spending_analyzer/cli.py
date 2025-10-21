@@ -3,6 +3,7 @@ from datetime import datetime
 from . import __version__
 from .csv_reader import head, read_csv
 from .models import Transaction
+from .categorizer import load_rules, get_uncategorized_purposes
 from .filters import filter_by_date, filter_by_purpose, filter_by_currency
 import sys
 
@@ -69,6 +70,23 @@ def build_parser() -> argparse.ArgumentParser:
         help="Show count of transactions before and after filtering",
     )
     parser.add_argument(
+        "--config",
+        dest="config",
+        help="Path to categories.rules for categorization features",
+    )
+    parser.add_argument(
+        "--uncategorized-top",
+        dest="uncategorized_top",
+        type=int,
+        default=0,
+        help="Show top-N uncategorized purposes with totals (requires --input; optional --config)",
+    )
+    parser.add_argument(
+        "--categories-ci",
+        action="store_true",
+        help="Use case-insensitive matching for category rules",
+    )
+    parser.add_argument(
         "--version",
         action="version",
         version=f"spending-analyzer {__version__}",
@@ -80,9 +98,9 @@ def main() -> int:
     parser = build_parser()
     args = parser.parse_args()
     
-    if args.debug or args.count:
+    if args.debug or args.count or args.uncategorized_top:
         if not args.input:
-            print("--debug and --count require --input", file=sys.stderr)
+            print("--debug, --count and --uncategorized-top require --input", file=sys.stderr)
             return 1
         
         try:
@@ -135,6 +153,30 @@ def main() -> int:
                         currency = trans.account_currency
                     amount_str = f"Expense: {expense}" if expense else f"Income: {income}" if income else "No amount"
                     print(f"{i}. {trans.operation_date}: {trans.purpose} - {amount_str} ({currency})")
+
+            if args.uncategorized_top:
+                # Load rules if provided; otherwise no rules (everything uncategorized)
+                rules = []
+                if args.config:
+                    try:
+                        rules = load_rules(args.config)
+                    except Exception as e:
+                        print(f"Warning: Failed to load rules from {args.config}: {e}. Proceeding without rules.", file=sys.stderr)
+                        rules = []
+
+                results = get_uncategorized_purposes(
+                    transactions,
+                    rules,
+                    top_n=max(0, int(args.uncategorized_top)),
+                    amount_source=args.amount_source,
+                    case_insensitive=args.categories_ci,
+                )
+                if results:
+                    print("\nTop uncategorized purposes:")
+                    for purpose, total in results:
+                        print(f"- {purpose}: {total}")
+                else:
+                    print("\nNo uncategorized expenses found.")
                     
         except Exception as e:
             print(f"Error reading CSV: {e}", file=sys.stderr)

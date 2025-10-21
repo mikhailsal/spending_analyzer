@@ -205,7 +205,8 @@ def get_uncategorized_purposes(
     rules: List[CategoryRule],
     top_n: int = 10,
     *,
-    amount_source: Literal['operation', 'account', 'auto'] = 'auto'
+    amount_source: Literal['operation', 'account', 'auto'] = 'auto',
+    case_insensitive: bool = False,
 ) -> List[tuple[str, Decimal]]:
     """Get top-N uncategorized purposes by total expense.
     
@@ -221,7 +222,7 @@ def get_uncategorized_purposes(
     purpose_totals = {}
     
     for txn in transactions:
-        category = categorize_transaction(txn, rules)
+        category = categorize_transaction(txn, rules, case_insensitive=case_insensitive)
         if category == "Other":
             # Get expense amount (handle both operation and account currencies)
             if amount_source == 'operation':

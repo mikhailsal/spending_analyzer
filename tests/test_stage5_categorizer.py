@@ -585,3 +585,99 @@ def test_real_sample_categorization():
         category = categorize_transaction(txn, rules)
         assert category == expected_category, f"Failed for purpose: {purpose}"
 
+
+def test_load_rules_mask_with_colons_and_rsplit():
+    """Rule mask can contain colons; parsing uses rsplit(':', 2)."""
+    with tempfile.NamedTemporaryFile(mode='w', suffix='.rules', delete=False, encoding='utf-8') as f:
+        # Mask contains colons; category and goal follow the last two colons
+        f.write("http://example.com:Web:50\n")
+        f.write("re:http://.*:RegexWeb:60\n")
+        config_path = f.name
+    try:
+        rules = load_rules(config_path)
+        assert len(rules) == 2
+        assert rules[0].mask == "http://example.com"
+        assert rules[0].category == "Web"
+        assert rules[0].goal_per_day == Decimal("50")
+        assert rules[0].is_regex is False
+
+        assert rules[1].is_regex is True
+        assert rules[1].mask == "http://.*"
+    finally:
+        Path(config_path).unlink()
+
+
+def test_get_uncategorized_purposes_amount_source_account_and_auto():
+    """Verify amount source selection for account and auto modes."""
+    rules = [CategoryRule(mask="Вкусвилл", category="Продукты", goal_per_day=Decimal("200"))]
+    # One categorized, two uncategorized with different operation/account amounts
+    txns = [
+        Transaction(
+            operation_date=datetime(2025, 10, 15, 10, 0),
+            completed_date="15.10.2025",
+            document_number="T1",
+            income_amount_operation=None,
+            expense_amount_operation=Decimal("10.00"),
+            operation_currency="RUB",
+            income_amount_account=None,
+            expense_amount_account=Decimal("10.00"),
+            account_currency="RUB",
+            purpose=" Вкусвилл",
+            card_number="*1",
+        ),
+        Transaction(
+            operation_date=datetime(2025, 10, 16, 10, 0),
+            completed_date="16.10.2025",
+            document_number="T2",
+            income_amount_operation=None,
+            expense_amount_operation=Decimal("0.00"),
+            operation_currency="RUB",
+            income_amount_account=None,
+            expense_amount_account=Decimal("5.00"),
+            account_currency="RUB",
+            purpose=" ShopA",
+            card_number="*2",
+        ),
+        Transaction(
+            operation_date=datetime(2025, 10, 17, 10, 0),
+            completed_date="17.10.2025",
+            document_number="T3",
+            income_amount_operation=None,
+            expense_amount_operation=Decimal("2.00"),
+            operation_currency="RUB",
+            income_amount_account=None,
+            expense_amount_account=None,
+            account_currency="RUB",
+            purpose=" ShopB",
+            card_number="*3",
+        ),
+    ]
+
+    # account mode: ShopA has 5.00 from account amount; ShopB has 0 (None)
+    res_account = get_uncategorized_purposes(txns, rules, top_n=10, amount_source='account')
+    assert (" ShopA", Decimal("5.00")) in res_account
+
+    # auto mode: prefers operation if present else account
+    res_auto = get_uncategorized_purposes(txns, rules, top_n=10, amount_source='auto')
+    assert (" ShopB", Decimal("2.00")) in res_auto
+
+
+def test_whitespace_trimming_in_rules_fields():
+    """Leading/trailing spaces around fields are ignored during parsing."""
+    with tempfile.NamedTemporaryFile(mode='w', suffix='.rules', delete=False, encoding='utf-8') as f:
+        f.write("  Вкусвилл  :  Продукты  :  200  \n")
+        f.write("  re :  Вкус.*  :  RegexCat  :  100  \n")
+        config_path = f.name
+    try:
+        rules = load_rules(config_path)
+        assert len(rules) == 2
+        assert rules[0].mask == "Вкусвилл"
+        assert rules[0].category == "Продукты"
+        assert rules[0].goal_per_day == Decimal("200")
+        assert rules[1].is_regex is True
+        assert rules[1].mask == "Вкус.*"
+        assert rules[1].category == "RegexCat"
+        assert rules[1].goal_per_day == Decimal("100")
+    finally:
+        Path(config_path).unlink()
+

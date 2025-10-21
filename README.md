@@ -38,10 +38,19 @@ By default, pending operations (e.g., rows with `Выполнено банком
 Edit `categories.rules` to define spending categories and daily goals:
 ```
 # Format: mask:category:goal_in_day
-Вкусвилл|Магнит|Дикси:Продукты:200
+# Substring match (case-sensitive by default):
+Вкусвилл:Продукты:200
 Яндекс Go:Такси:150
 Московский транспорт:Транспорт:100
+
+# Regex OR example (use re: prefix):
+re:Вкусвилл|Магнит|Дикси:Продукты:200
+
+# Glob example (wildcards * and ?):
+*транспорт*:Транспорт:100
 ```
+
+You can enable case-insensitive matching from the CLI with `--categories-ci` when using features that categorize (e.g., uncategorized top purposes).
 
 ## Project structure
 - `tools/spending_analyzer/spending_analyzer/` — source package
