@@ -9,6 +9,7 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Optional
 
+from .parsers import parse_date, parse_amount
 
 @dataclass
 class Transaction:
@@ -50,31 +51,33 @@ class Transaction:
     
     @classmethod
     def from_dict(cls, row: dict[str, str]) -> 'Transaction':
-        # Basic parsing - full parsing in parsers.py (Stage 3), but stubs here for integration
+        # Use dedicated parsers for robust handling
         op_date_str = row.get("Дата операции", "")
         try:
-            op_date = datetime.strptime(op_date_str, "%d.%m.%Y %H:%M") if op_date_str else None
-        except ValueError:
+            op_date = parse_date(op_date_str) if op_date_str else None
+        except Exception:
             op_date = None
-        
-        def parse_decimal(s: str) -> Optional[Decimal]:
-            if not s:
+
+        def parse_decimal_optional(s: str) -> Optional[Decimal]:
+            if s is None:
                 return None
-            cleaned = s.replace(" ", "").replace(",", ".").strip()
+            s = s.strip()
+            if s == "":
+                return None
             try:
-                return Decimal(cleaned)
-            except:
+                return parse_amount(s)
+            except Exception:
                 return None
-        
+
         return cls(
             operation_date=op_date,
             completed_date=row.get("Выполнено банком", ""),
             document_number=row.get("Номер документа", ""),
-            income_amount_operation=parse_decimal(row.get("Сумма в валюте операции (поступления)", "")),
-            expense_amount_operation=parse_decimal(row.get("Сумма в валюте операции (расходы)", "")),
+            income_amount_operation=parse_decimal_optional(row.get("Сумма в валюте операции (поступления)", "")),
+            expense_amount_operation=parse_decimal_optional(row.get("Сумма в валюте операции (расходы)", "")),
             operation_currency=row.get("Валюта операции", ""),
-            income_amount_account=parse_decimal(row.get("Сумма в валюте счета (поступления)", "")),
-            expense_amount_account=parse_decimal(row.get("Сумма в валюте счета (расходы)", "")),
+            income_amount_account=parse_decimal_optional(row.get("Сумма в валюте счета (поступления)", "")),
+            expense_amount_account=parse_decimal_optional(row.get("Сумма в валюте счета (расходы)", "")),
             account_currency=row.get("Валюта счета", ""),
             purpose=row.get("Детали операции (назначение платежа)", ""),
             card_number=row.get("Номер карты", ""),

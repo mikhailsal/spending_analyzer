@@ -29,6 +29,14 @@ def build_parser() -> argparse.ArgumentParser:
         help="Include operations that are not yet completed by bank (e.g., 'В обработке')",
     )
     parser.add_argument(
+        "--amount-source",
+        choices=["operation", "account"],
+        default="operation",
+        help=(
+            "Which amount columns to use: 'operation' (Сумма в валюте операции) or 'account' (Сумма в валюте счета)."
+        ),
+    )
+    parser.add_argument(
         "--version",
         action="version",
         version=f"spending-analyzer {__version__}",

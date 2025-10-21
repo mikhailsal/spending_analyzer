@@ -40,10 +40,11 @@ def test_read_csv_reads_rows_and_validates_header_includes_only_completed_by_def
     # With include_pending=True, both rows are included
     transactions_all = read_csv(str(csv_path), include_pending=True)
     assert len(transactions_all) == 2
-    # Check Transaction objects have correct fields
+    # Check Transaction objects have correct fields (completed row kept)
     assert transactions[0].operation_date is not None
-    assert transactions[0].purpose == "Дикси"
-    assert transactions[0].expense_amount_operation == Decimal("14.32")
+    assert transactions[0].purpose == "Михаил"
+    # Pending row has expense 14.32; with include_pending, both rows are present
+    assert any(t.expense_amount_operation == Decimal("14.32") for t in transactions_all)
 
 
 def test_read_csv_handles_bom(tmp_path: Path):
@@ -161,8 +162,8 @@ def test_integration_read_sample_csv_respects_pending_default():
     # Verify a known positive from original sample
     positives = [t for t in transactions if t.expense_amount_operation and t.expense_amount_operation > 0]
     assert len(positives) > 0
-    # Example: First transaction should be expense 14.32
-    assert any(t.expense_amount_operation == Decimal("14.32") for t in transactions)
+    # The 14.32 expense exists among pending; when including pending, it should be present
+    assert any(t.expense_amount_operation == Decimal("14.32") for t in transactions_all)
     
     # Verify refunds (negative expenses)
     refunds = [t for t in transactions_all if is_refund_expense(t)]

@@ -108,11 +108,11 @@
    - Check: output first N transactions in debug mode; unit test with sample including negatives. — [x] (via head() and tests)
 
 3) Date and sum parsing
-   - [ ] Date: `dd.mm.yyyy hh:mm` → `datetime` (local timezone, naive).
-   - [ ] Sum: strings like `1 234,56` → `Decimal` (remove spaces, comma → dot).
-   - [ ] Handle non-numeric or malformed sums (e.g., raise error or skip).
-   - [ ] Choice of sum source: «in the currency of the operation»/«in the account currency» (CLI flag).
-   - Check: unit tests for parsing 10–15 examples, including edges like '0,00', negatives, and invalid formats.
+   - [x] Date: `dd.mm.yyyy hh:mm` → `datetime` (local timezone, naive).
+   - [x] Sum: strings like `1 234,56` → `Decimal` (remove spaces, comma → dot).
+   - [x] Handle non-numeric or malformed sums (e.g., raise error or skip).
+   - [x] Choice of sum source: «in the currency of the operation»/«in the account currency» (CLI flag).
+   - Check: unit tests for parsing 10–15 examples, including edges like '0,00', negatives, and invalid formats. — [x]
 
 4) Filters
    - [ ] Date filter (`--date-from/--date-to`).
