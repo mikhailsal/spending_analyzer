@@ -113,13 +113,12 @@
    - [x] Handle non-numeric or malformed sums (e.g., raise error or skip).
    - [x] Choice of sum source: «in the currency of the operation»/«in the account currency» (CLI flag).
    - Check: unit tests for parsing 10–15 examples, including edges like '0,00', negatives, and invalid formats. — [x]
-
 4) Filters
-   - [ ] Date filter (`--date-from/--date-to`).
-   - [ ] Purpose filter: include/exclude (substring and `re:`).
-   - [ ] Filter by currency if multi-currency is present.
-   - [ ] Flag `--include-pending` to include «В обработке» operations.
-   - Check: count transactions before/after filtering; integration test with filtered subsets matching expected counts.
+   - [x] Date filter (`--date-from/--date-to`).
+   - [x] Purpose filter: include/exclude (substring and `re:`).
+   - [x] Filter by currency if multi-currency is present.
+   - [x] Flag `--include-pending` to include «В обработке» operations.
+   - [x] Check: count transactions before/after filtering; integration test with filtered subsets matching expected counts.
 
 5) Category configuration and categorization
    - [ ] Parser `categories.rules` (skip empty/comment lines, order — priority).

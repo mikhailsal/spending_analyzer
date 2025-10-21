@@ -37,7 +37,7 @@ def test_cli_debug_amount_source_account(tmp_path: Path, capsys):
     exit_code = cli.main()
     out = capsys.readouterr().out
     assert exit_code == 0
-    assert "First 1 transactions (using operation amounts):" in out
+    assert "First 1 transactions after filtering (using operation amounts):" in out
     # Should show RUB and the operation expense value 1234.56
     assert "RUB" in out
     assert "1234.56" in out
@@ -56,7 +56,7 @@ def test_cli_debug_amount_source_account(tmp_path: Path, capsys):
     exit_code = cli.main()
     out = capsys.readouterr().out
     assert exit_code == 0
-    assert "First 1 transactions (using account amounts):" in out
+    assert "First 1 transactions after filtering (using account amounts):" in out
     # Should show USD and the account expense value 2345.67
     assert "USD" in out
     assert "2345.67" in out
