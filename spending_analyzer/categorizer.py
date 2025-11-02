@@ -52,14 +52,6 @@ def load_rules(config_path: str, *, strict: bool = False) -> List[CategoryRule]:
             if not line or line.startswith('#'):
                 continue
             
-            # Warn if line has more than two ':' which may indicate ambiguous fields
-            # (e.g., categories containing ':' are not currently supported)
-            if line.count(':') > 2:
-                logger.warning(
-                    f"Line {line_number}: Ambiguous ':' fields; categories containing ':' "
-                    f"are not supported. Parsing may be incorrect: {line}"
-                )
-
             # Parse line: mask:category:goal_in_day
             # Use rsplit to split from the right, since mask can contain colons (e.g., re:pattern)
             parts = line.rsplit(':', 2)
