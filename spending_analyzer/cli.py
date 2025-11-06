@@ -436,8 +436,26 @@ def main() -> int:
                 aggregates['unassigned_purposes'] = unassigned
                 
                 # Build period info
-                date_from_str = args.date_from or 'N/A'
-                date_to_str = args.date_to or 'N/A'
+                # Extract actual dates from transactions if not specified by user
+                if date_from_obj is None or date_to_obj is None:
+                    # Extract dates from transactions
+                    dates = []
+                    for txn in transactions:
+                        if txn.operation_date is not None:
+                            dates.append(txn.operation_date.date())
+
+                    if dates:
+                        actual_date_from = min(dates) if date_from_obj is None else date_from_obj
+                        actual_date_to = max(dates) if date_to_obj is None else date_to_obj
+                    else:
+                        actual_date_from = date_from_obj
+                        actual_date_to = date_to_obj
+                else:
+                    actual_date_from = date_from_obj
+                    actual_date_to = date_to_obj
+
+                date_from_str = actual_date_from.strftime('%d.%m.%Y') if actual_date_from else 'N/A'
+                date_to_str = actual_date_to.strftime('%d.%m.%Y') if actual_date_to else 'N/A'
                 period_info = {
                     'date_from': date_from_str,
                     'date_to': date_to_str,

@@ -143,7 +143,7 @@ def test_cli_date_filtering_in_report():
     output = result.stdout
     
     # Check period is shown correctly
-    assert "Period: 2025-10-12 to 2025-10-16 (5 days)" in output
+    assert "Period: 12.10.2025 to 16.10.2025 (5 days)" in output
 
 
 def test_cli_unassigned_purposes_shown():
@@ -280,6 +280,50 @@ def test_cli_locale_en_us():
     
     # Check period shown
     assert "Period:" in output
+
+
+def test_cli_shows_actual_period_dates_when_no_limits():
+    """Test that CLI shows actual dates from transactions when date limits are not specified."""
+    sample_csv = str(_PROJECT_ROOT / "tools" / "spending_analyzer" / "sample" / "Выписка.csv")
+    config_file = str(_PROJECT_ROOT / "tools" / "spending_analyzer" / "categories.rules")
+
+    result = run_cli(
+        "--input", sample_csv,
+        "--config", config_file,
+        "--quiet"
+    )
+
+    assert result.returncode == 0
+    output = result.stdout
+
+    # Should show actual dates from transactions, not "N/A to N/A"
+    assert "Period:" in output
+    assert "N/A to N/A" not in output
+
+    # Should contain date pattern like dd.mm.yyyy to dd.mm.yyyy
+    import re
+    date_pattern = r'\d{2}\.\d{2}\.\d{4} to \d{2}\.\d{2}\.\d{4}'
+    assert re.search(date_pattern, output), "Should contain actual date range in format dd.mm.yyyy to dd.mm.yyyy"
+
+
+def test_cli_shows_explicit_period_dates_when_limits_specified():
+    """Test that CLI shows explicit dates when date limits are specified."""
+    sample_csv = str(_PROJECT_ROOT / "tools" / "spending_analyzer" / "sample" / "Выписка.csv")
+    config_file = str(_PROJECT_ROOT / "tools" / "spending_analyzer" / "categories.rules")
+
+    result = run_cli(
+        "--input", sample_csv,
+        "--config", config_file,
+        "--date-from", "2025-10-12",
+        "--date-to", "2025-10-16",
+        "--quiet"
+    )
+
+    assert result.returncode == 0
+    output = result.stdout
+
+    # Should show the explicit dates
+    assert "12.10.2025 to 16.10.2025" in output
 
 
 if __name__ == "__main__":
