@@ -16,6 +16,9 @@ python -m spending_analyzer --input "./Выписка по счету_19_10_2025
 
 # Generate CSV with categories and dates
 python -m spending_analyzer --input "./Выписка по счету_19_10_2025.csv" --config categories.rules --group-by both --output csv
+
+# Show detailed transactions within each category
+python -m spending_analyzer --input "./Выписка по счету_19_10_2025.csv" --config categories.rules --show-transactions
 ```
 
 ### Minimal usage
@@ -128,6 +131,7 @@ Use `--csv-mode` to control what to export:
 - `--output {table,json,csv}`: Output format (default: table)
 - `--group-by {category,date,both}`: Group by category, date, or both (default: category)
 - `--csv-mode {category,date,both}`: CSV output mode (default: category)
+- `--show-transactions`: Show detailed list of all transactions within each category
 
 ### Filtering
 - `--date-from YYYY-MM-DD`: Start date (inclusive)
@@ -172,6 +176,10 @@ python -m spending_analyzer --input "Выписка.csv" --config categories.rul
 python -m spending_analyzer --input "Выписка.csv" --config categories.rules \
   --group-by both
 
+# Show detailed transactions within each category
+python -m spending_analyzer --input "Выписка.csv" --config categories.rules \
+  --show-transactions
+
 # Export to CSV with both categories and dates
 python -m spending_analyzer --input "Выписка.csv" --config categories.rules \
   --output csv --csv-mode both > report.csv
@@ -192,13 +200,16 @@ python -m spending_analyzer --input "Выписка.csv" --debug --count \
 3. **What happens if my goal is 0?**
    - If G = 0 and S > 0, the goal is considered unreachable without complete abstention from spending; the output format is configurable (∞, —, or text). If S ≤ 0, then N = 0.
 
-4. **How are numbers formatted in the output?**
+4. **How do I see detailed transactions within each category?**
+   - Use the `--show-transactions` flag. This will display all individual transactions grouped by category, showing date, amount, and purpose for each transaction.
+
+5. **How are numbers formatted in the output?**
    - Thousand separators are spaces (e.g., "1 234,56"), decimal separator is a comma. Currency symbols are ₽ for RUB, $ for USD, € for EUR, £ for GBP.
 
-5. **Are categories case-sensitive?**
+6. **Are categories case-sensitive?**
    - By default, categories are case-sensitive. You can enable case-insensitive matching with `--categories-ci`.
 
-6. **How does the tool handle multi-currency statements?**
+7. **How does the tool handle multi-currency statements?**
    - The tool is designed to work with Russian bank statements (RUB) by default. If you need to handle other currencies, you would need to adjust the `categories.rules` file to include currency-specific rules and ensure the `--currency` option is used correctly.
 
 ## Project structure
