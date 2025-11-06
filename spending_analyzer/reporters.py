@@ -150,12 +150,21 @@ def format_table_report(
     total_sum = aggregates.get('total_sum', Decimal(0))
     total_count = aggregates.get('total_count', 0)
     average_per_day = total_sum / Decimal(period_days) if period_days > 0 else Decimal(0)
-    
+
+    # Calculate categorized expenses (excluding "Other")
+    by_category = aggregates.get('by_category', {})
+    categorized_sum = Decimal(0)
+    for category, data in by_category.items():
+        if category != "Other":
+            categorized_sum += data['sum']
+    average_categorized_per_day = categorized_sum / Decimal(period_days) if period_days > 0 else Decimal(0)
+
     lines.append("SUMMARY")
     lines.append("-" * 80)
-    lines.append(f"Total expenses:    {format_amount(total_sum, currency, use_separator=True, decimal_places=2, decimal_separator=decimal_separator)}")
-    lines.append(f"Transaction count: {total_count}")
-    lines.append(f"Average per day:   {format_amount(average_per_day, currency, use_separator=False, decimal_places=2, decimal_separator=decimal_separator)}")
+    lines.append(f"Total expenses:           {format_amount(total_sum, currency, use_separator=True, decimal_places=2, decimal_separator=decimal_separator)}")
+    lines.append(f"Transaction count:        {total_count}")
+    lines.append(f"Average per day:          {format_amount(average_per_day, currency, use_separator=False, decimal_places=2, decimal_separator=decimal_separator)}")
+    lines.append(f"Average categorized/day:  {format_amount(average_categorized_per_day, currency, use_separator=False, decimal_places=2, decimal_separator=decimal_separator)}")
     lines.append("")
     
     # By category

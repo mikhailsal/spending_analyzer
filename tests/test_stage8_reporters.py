@@ -282,18 +282,157 @@ def test_format_table_report_long_category_name():
         'total_count': 1,
         'unassigned_purposes': [],
     }
-    
+
     period_info = {
         'date_from': '2025-10-01',
         'date_to': '2025-10-10',
         'period_days': 10,
         'filters': {},
     }
-    
+
     result = format_table_report(aggregates, period_info, "RUB")
-    
+
     # Should truncate long names to fit column width
     assert len(result.split('\n')[0]) <= 100  # Reasonable line length
+
+
+def test_format_table_report_average_categorized_per_day():
+    """Test that average categorized per day is calculated correctly."""
+    aggregates = {
+        'by_category': {
+            'Other': {
+                'sum': Decimal("600.00"),  # Uncategorised expenses
+                'count': 2,
+                'average_per_day': Decimal("30.00"),
+                'goal_per_day': None,
+                'delta_to_goal': None,
+                'days_without_spending': None,
+            },
+            'Продукты': {
+                'sum': Decimal("200.00"),  # Categorised expenses
+                'count': 4,
+                'average_per_day': Decimal("10.00"),
+                'goal_per_day': Decimal("50.00"),
+                'delta_to_goal': Decimal("-40.00"),
+                'days_without_spending': 0,
+            },
+            'Транспорт': {
+                'sum': Decimal("100.00"),  # Categorised expenses
+                'count': 2,
+                'average_per_day': Decimal("5.00"),
+                'goal_per_day': Decimal("20.00"),
+                'delta_to_goal': Decimal("-15.00"),
+                'days_without_spending': 0,
+            }
+        },
+        'total_sum': Decimal("900.00"),  # 600 + 200 + 100
+        'total_count': 8,
+        'unassigned_purposes': [],
+    }
+
+    period_info = {
+        'date_from': '2025-10-01',
+        'date_to': '2025-10-20',
+        'period_days': 20,
+        'filters': {},
+    }
+
+    result = format_table_report(aggregates, period_info, "RUB")
+
+    # Check that "Average categorized/day" line exists
+    assert "Average categorized/day:" in result
+
+    # Calculate expected: (200 + 100) / 20 = 300 / 20 = 15.00
+    assert "15,00 ₽" in result
+
+    # Verify the line appears in SUMMARY section
+    lines = result.split('\n')
+    summary_section = []
+    in_summary = False
+    for line in lines:
+        if 'SUMMARY' in line:
+            in_summary = True
+            continue
+        elif in_summary and line.strip() == '':
+            break
+        elif in_summary:
+            summary_section.append(line)
+
+    summary_text = '\n'.join(summary_section)
+    assert "Average categorized/day:" in summary_text
+
+
+def test_format_table_report_average_categorized_all_other():
+    """Test average categorized per day when all expenses are in 'Other' category."""
+    aggregates = {
+        'by_category': {
+            'Other': {
+                'sum': Decimal("1000.00"),  # All expenses uncategorised
+                'count': 10,
+                'average_per_day': Decimal("50.00"),
+                'goal_per_day': None,
+                'delta_to_goal': None,
+                'days_without_spending': None,
+            }
+        },
+        'total_sum': Decimal("1000.00"),
+        'total_count': 10,
+        'unassigned_purposes': [],
+    }
+
+    period_info = {
+        'date_from': '2025-10-01',
+        'date_to': '2025-10-20',
+        'period_days': 20,
+        'filters': {},
+    }
+
+    result = format_table_report(aggregates, period_info, "RUB")
+
+    # When all expenses are "Other", categorized average should be 0
+    assert "Average categorized/day:" in result
+    assert "0,00 ₽" in result
+
+
+def test_format_table_report_average_categorized_no_other():
+    """Test average categorized per day when there are no 'Other' expenses."""
+    aggregates = {
+        'by_category': {
+            'Продукты': {
+                'sum': Decimal("500.00"),
+                'count': 5,
+                'average_per_day': Decimal("25.00"),
+                'goal_per_day': Decimal("100.00"),
+                'delta_to_goal': Decimal("-75.00"),
+                'days_without_spending': 0,
+            },
+            'Транспорт': {
+                'sum': Decimal("300.00"),
+                'count': 3,
+                'average_per_day': Decimal("15.00"),
+                'goal_per_day': Decimal("50.00"),
+                'delta_to_goal': Decimal("-35.00"),
+                'days_without_spending': 0,
+            }
+        },
+        'total_sum': Decimal("800.00"),  # 500 + 300
+        'total_count': 8,
+        'unassigned_purposes': [],
+    }
+
+    period_info = {
+        'date_from': '2025-10-01',
+        'date_to': '2025-10-20',
+        'period_days': 20,
+        'filters': {},
+    }
+
+    result = format_table_report(aggregates, period_info, "RUB")
+
+    # When no "Other" category, categorized average equals total average
+    # (500 + 300) / 20 = 800 / 20 = 40.00
+    assert "Average categorized/day:" in result
+    assert "40,00 ₽" in result
 
 
 def test_table_golden():
