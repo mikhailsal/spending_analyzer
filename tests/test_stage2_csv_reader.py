@@ -8,12 +8,12 @@ from decimal import Decimal
 
 # Ensure project root is on sys.path for 'tools.spending_analyzer' package imports
 _THIS_FILE = Path(__file__).resolve()
-_PROJECT_ROOT = _THIS_FILE.parents[3]
+_PROJECT_ROOT = _THIS_FILE.parents[1]
 if str(_PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(_PROJECT_ROOT))
 
-from tools.spending_analyzer.spending_analyzer.csv_reader import read_csv, head, is_refund_expense, REQUIRED_COLUMNS
-from tools.spending_analyzer.spending_analyzer.models import Transaction
+from spending_analyzer.csv_reader import read_csv, head, is_refund_expense, REQUIRED_COLUMNS
+from spending_analyzer.models import Transaction
 
 
 def _write_temp_csv(tmp_path: Path, content: str, with_bom: bool = False) -> Path:

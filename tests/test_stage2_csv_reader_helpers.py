@@ -5,17 +5,17 @@ from decimal import Decimal
 
 # Ensure project root on path for package import
 _THIS_FILE = Path(__file__).resolve()
-_PROJECT_ROOT = _THIS_FILE.parents[3]
+_PROJECT_ROOT = _THIS_FILE.parents[1]
 if str(_PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(_PROJECT_ROOT))
 
-from tools.spending_analyzer.spending_analyzer.csv_reader import (
+from spending_analyzer.csv_reader import (
     head,
     is_negative_amount,
     is_refund_expense,
     REQUIRED_COLUMNS,
 )
-from tools.spending_analyzer.spending_analyzer.models import Transaction  # For integration
+from spending_analyzer.models import Transaction  # For integration
 
 
 def _write_temp_csv(tmp_path: Path, content: str) -> Path:
@@ -80,7 +80,7 @@ def test_head_include_pending_flag(tmp_path: Path):
 # New tests for subtleties
 def test_parse_decimal_handles_whitespace_and_comma():
     # Test parsing with minimal required fields for Transaction
-    from tools.spending_analyzer.spending_analyzer.models import Transaction
+    from spending_analyzer.models import Transaction
     row = {
         "Дата операции": "18.10.2025 19:43",
         "Выполнено банком": "14.10.2025",
@@ -98,7 +98,7 @@ def test_parse_decimal_handles_whitespace_and_comma():
     assert trans.expense_amount_operation == Decimal("1234.56")
 
 def test_parse_decimal_skips_invalid():
-    from tools.spending_analyzer.spending_analyzer.models import Transaction
+    from spending_analyzer.models import Transaction
     row = {
         "Дата операции": "18.10.2025 19:43",
         "Выполнено банком": "14.10.2025",

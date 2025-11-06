@@ -9,11 +9,11 @@ import math
 
 # Ensure project root is on sys.path for 'tools.spending_analyzer' package imports
 _THIS_FILE = Path(__file__).resolve()
-_PROJECT_ROOT = _THIS_FILE.parents[3]
+_PROJECT_ROOT = _THIS_FILE.parents[1]
 if str(_PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(_PROJECT_ROOT))
 
-from tools.spending_analyzer.spending_analyzer.aggregates import calculate_days_without_spending
+from spending_analyzer.aggregates import calculate_days_without_spending
 
 
 # ==============================
@@ -419,8 +419,8 @@ def test_boundary_spent_equals_goal_times_days():
 def test_integration_with_aggregate_data():
     """Integration test: Use result from aggregate_by_category."""
     from datetime import datetime
-    from tools.spending_analyzer.spending_analyzer.aggregates import aggregate_by_category
-    from tools.spending_analyzer.spending_analyzer.models import Transaction, CategoryRule
+    from spending_analyzer.aggregates import aggregate_by_category
+    from spending_analyzer.models import Transaction, CategoryRule
     
     # Create sample transactions
     transactions = [
@@ -539,7 +539,7 @@ def test_formula_correctness_multiple_cases():
 
 def test_unreachable_format_inf():
     """Test unreachable goal with 'inf' format (default)."""
-    from tools.spending_analyzer.spending_analyzer.aggregates import UnreachableGoalFormat
+    from spending_analyzer.aggregates import UnreachableGoalFormat
     
     result = calculate_days_without_spending(
         total_spent=Decimal("100.00"),
@@ -553,7 +553,7 @@ def test_unreachable_format_inf():
 
 def test_unreachable_format_dash():
     """Test unreachable goal with 'dash' format."""
-    from tools.spending_analyzer.spending_analyzer.aggregates import UnreachableGoalFormat
+    from spending_analyzer.aggregates import UnreachableGoalFormat
     
     result = calculate_days_without_spending(
         total_spent=Decimal("100.00"),
@@ -567,7 +567,7 @@ def test_unreachable_format_dash():
 
 def test_unreachable_format_text():
     """Test unreachable goal with 'text' format."""
-    from tools.spending_analyzer.spending_analyzer.aggregates import UnreachableGoalFormat
+    from spending_analyzer.aggregates import UnreachableGoalFormat
     
     result = calculate_days_without_spending(
         total_spent=Decimal("100.00"),
@@ -636,8 +636,8 @@ def test_very_negative_goal():
 def test_aggregate_includes_days_without_spending():
     """Test that aggregate_by_category includes days_without_spending field."""
     from datetime import datetime
-    from tools.spending_analyzer.spending_analyzer.aggregates import aggregate_by_category
-    from tools.spending_analyzer.spending_analyzer.models import Transaction, CategoryRule
+    from spending_analyzer.aggregates import aggregate_by_category
+    from spending_analyzer.models import Transaction, CategoryRule
     
     transactions = [
         Transaction(
@@ -672,8 +672,8 @@ def test_aggregate_includes_days_without_spending():
 def test_aggregate_multi_category_with_days():
     """Test aggregate with multiple categories, each having different days needed."""
     from datetime import datetime
-    from tools.spending_analyzer.spending_analyzer.aggregates import aggregate_by_category
-    from tools.spending_analyzer.spending_analyzer.models import Transaction, CategoryRule
+    from spending_analyzer.aggregates import aggregate_by_category
+    from spending_analyzer.models import Transaction, CategoryRule
     
     transactions = [
         # Category 1: Over budget
@@ -744,8 +744,8 @@ def test_aggregate_multi_category_with_days():
 def test_aggregate_with_negative_refunds():
     """Test aggregate with refunds (negative amounts) in days calculation."""
     from datetime import datetime
-    from tools.spending_analyzer.spending_analyzer.aggregates import aggregate_by_category
-    from tools.spending_analyzer.spending_analyzer.models import Transaction, CategoryRule
+    from spending_analyzer.aggregates import aggregate_by_category
+    from spending_analyzer.models import Transaction, CategoryRule
     
     transactions = [
         Transaction(
@@ -793,8 +793,8 @@ def test_aggregate_with_negative_refunds():
 def test_aggregate_with_dash_format():
     """Test aggregate with dash format for unreachable goals."""
     from datetime import datetime
-    from tools.spending_analyzer.spending_analyzer.aggregates import aggregate_by_category, UnreachableGoalFormat
-    from tools.spending_analyzer.spending_analyzer.models import Transaction, CategoryRule
+    from spending_analyzer.aggregates import aggregate_by_category, UnreachableGoalFormat
+    from spending_analyzer.models import Transaction, CategoryRule
     
     transactions = [
         Transaction(
@@ -831,8 +831,8 @@ def test_aggregate_with_dash_format():
 def test_aggregate_with_no_goal():
     """Test aggregate when category has no goal defined."""
     from datetime import datetime
-    from tools.spending_analyzer.spending_analyzer.aggregates import aggregate_by_category
-    from tools.spending_analyzer.spending_analyzer.models import Transaction, CategoryRule
+    from spending_analyzer.aggregates import aggregate_by_category
+    from spending_analyzer.models import Transaction, CategoryRule
     
     transactions = [
         Transaction(
@@ -885,8 +885,8 @@ def test_logging_unreachable_goal(caplog):
 def test_logging_invalid_goal_in_aggregate(caplog):
     """Test that error is logged for invalid goals in aggregate."""
     from datetime import datetime
-    from tools.spending_analyzer.spending_analyzer.aggregates import aggregate_by_category
-    from tools.spending_analyzer.spending_analyzer.models import Transaction, CategoryRule
+    from spending_analyzer.aggregates import aggregate_by_category
+    from spending_analyzer.models import Transaction, CategoryRule
     import logging
     
     caplog.set_level(logging.ERROR)

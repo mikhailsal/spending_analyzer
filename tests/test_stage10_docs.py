@@ -4,13 +4,13 @@ import subprocess
 
 
 def get_project_root() -> Path:
-    # This file is at tools/spending_analyzer/tests/test_stage10_docs.py
-    # parents[0]=.../tests, [1]=.../spending_analyzer, [2]=.../tools, [3]=.../ai-chatting
-    return Path(__file__).resolve().parents[3]
+    # This file is at tests/test_stage10_docs.py
+    # parents[0]=.../tests, [1]=.../spending_analyzer (repo root)
+    return Path(__file__).resolve().parents[1]
 
 
 def get_sa_dir() -> Path:
-    # spending_analyzer tool dir at tools/spending_analyzer
+    # spending_analyzer repo root
     return Path(__file__).resolve().parents[1]
 
 
@@ -43,7 +43,7 @@ def test_categories_rules_minimal_set_present():
 def test_cli_help_shows_examples():
     root = get_project_root()
     result = subprocess.run(
-        [sys.executable, "-m", "tools.spending_analyzer", "--help"],
+        [sys.executable, "-m", "spending_analyzer", "--help"],
         cwd=root,
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,

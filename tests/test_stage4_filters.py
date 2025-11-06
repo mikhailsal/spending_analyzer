@@ -9,16 +9,16 @@ import pytest
 
 # Ensure project root is on sys.path for 'tools.spending_analyzer' package imports
 _THIS_FILE = Path(__file__).resolve()
-_PROJECT_ROOT = _THIS_FILE.parents[3]
+_PROJECT_ROOT = _THIS_FILE.parents[1]
 if str(_PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(_PROJECT_ROOT))
 
-from tools.spending_analyzer.spending_analyzer.filters import (
+from spending_analyzer.filters import (
     filter_by_date,
     filter_by_purpose,
     filter_by_currency,
 )
-from tools.spending_analyzer.spending_analyzer.models import Transaction
+from spending_analyzer.models import Transaction
 
 
 def make_transaction(
@@ -352,7 +352,7 @@ def test_combined_filters():
 
 def test_integration_with_sample_csv():
     """Integration test with actual sample CSV."""
-    from tools.spending_analyzer.spending_analyzer.csv_reader import read_csv
+    from spending_analyzer.csv_reader import read_csv
     
     sample_path = Path(__file__).parent.parent / "sample" / "Выписка.csv"
     if not sample_path.exists():
@@ -379,7 +379,7 @@ def test_integration_with_sample_csv():
 
 def test_integration_purpose_filter_with_sample():
     """Test purpose filtering with sample CSV."""
-    from tools.spending_analyzer.spending_analyzer.csv_reader import read_csv
+    from spending_analyzer.csv_reader import read_csv
     
     sample_path = Path(__file__).parent.parent / "sample" / "Выписка.csv"
     if not sample_path.exists():
@@ -400,7 +400,7 @@ def test_integration_purpose_filter_with_sample():
 
 def test_integration_exclude_refunds():
     """Test excluding refunds by purpose."""
-    from tools.spending_analyzer.spending_analyzer.csv_reader import read_csv
+    from spending_analyzer.csv_reader import read_csv
     
     sample_path = Path(__file__).parent.parent / "sample" / "Выписка.csv"
     if not sample_path.exists():

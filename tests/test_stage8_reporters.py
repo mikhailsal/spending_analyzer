@@ -12,11 +12,11 @@ import math
 
 # Ensure project root is on sys.path for 'tools.spending_analyzer' package imports
 _THIS_FILE = Path(__file__).resolve()
-_PROJECT_ROOT = _THIS_FILE.parents[3]
+_PROJECT_ROOT = _THIS_FILE.parents[1]
 if str(_PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(_PROJECT_ROOT))
 
-from tools.spending_analyzer.spending_analyzer.reporters import (
+from spending_analyzer.reporters import (
     format_amount,
     format_days_without_spending,
     format_table_report,
@@ -24,7 +24,7 @@ from tools.spending_analyzer.spending_analyzer.reporters import (
     format_csv_report,
     collect_unassigned_purposes,
 )
-from tools.spending_analyzer.spending_analyzer.models import Transaction
+from spending_analyzer.models import Transaction
 
 
 def make_transaction(

@@ -18,17 +18,17 @@ import tempfile
 import logging
 
 _THIS_FILE = Path(__file__).resolve()
-_PROJECT_ROOT = _THIS_FILE.parents[3]
+_PROJECT_ROOT = _THIS_FILE.parents[1]
 if str(_PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(_PROJECT_ROOT))
 
-from tools.spending_analyzer.spending_analyzer.categorizer import (
+from spending_analyzer.categorizer import (
     load_rules,
     categorize_transaction,
     get_uncategorized_purposes,
     _matches_rule
 )
-from tools.spending_analyzer.spending_analyzer.models import CategoryRule, Transaction
+from spending_analyzer.models import CategoryRule, Transaction
 
 
 # ============ Rule Parsing Tests ============
@@ -263,7 +263,7 @@ def test_matches_rule_regex():
 def test_matches_rule_regex_phone():
     """Test regex for phone numbers."""
     rule = CategoryRule(
-        mask="796\\d{8}",
+        mask="7\\d{10}",
         category="Телефон",
         goal_per_day=Decimal("50"),
         is_regex=True
@@ -362,7 +362,7 @@ def test_categorize_transaction_regex():
     """Test categorization with regex patterns."""
     rules = [
         CategoryRule(
-            mask="796\\d{8}",
+            mask="7\\d{10}",
             category="Телефон",
             goal_per_day=Decimal("50"),
             is_regex=True

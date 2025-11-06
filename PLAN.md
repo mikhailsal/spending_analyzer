@@ -75,7 +75,7 @@
 - `--show-transactions` (show detailed transactions for each category)
 
 ### Project structure
-- Application folder: `tools/spending_analyzer/`
+- Application folder: `./` (root of repository)
   - `PLAN.md` — this plan.
   - `README.md` — brief description, examples of running.
   - `categories.rules` — example category config with goals.
@@ -209,15 +209,15 @@
 ### Example runs (expected scenarios)
 ```bash
 # Summary report for the entire file period
-python -m tools.spending_analyzer --input "./Выписка по счету_19_10_2025.csv" --config tools/spending_analyzer/categories.rules --group-by both
+python -m spending_analyzer --input "./Выписка по счету_19_10_2025.csv" --config categories.rules --group-by both
 
 # For a week by products, show only completed operations
-python -m tools.spending_analyzer --input "./Выписка по счету_19_10_2025.csv" \
+python -m spending_analyzer --input "./Выписка по счету_19_10_2025.csv" \
   --date-from 2025-10-12 --date-to 2025-10-19 \
   --purpose-include "Вкусвилл|Магнит|Дикси" --group-by category
 
 # JSON output for integrations
-python -m tools.spending_analyzer --input "./Выписка по счету_19_10_2025.csv" --output json
+python -m spending_analyzer --input "./Выписка по счету_19_10_2025.csv" --output json
 ```
 
 ### Testing Strategy

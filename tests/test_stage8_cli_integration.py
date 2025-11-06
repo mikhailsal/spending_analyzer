@@ -6,9 +6,9 @@ import json
 import subprocess
 from pathlib import Path
 
-# Ensure project root is on sys.path for 'tools.spending_analyzer' package imports
+# Ensure project root is on sys.path for 'spending_analyzer' package imports
 _THIS_FILE = Path(__file__).resolve()
-_PROJECT_ROOT = _THIS_FILE.parents[3]
+_PROJECT_ROOT = _THIS_FILE.parents[1]
 if str(_PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(_PROJECT_ROOT))
 
@@ -18,7 +18,7 @@ def run_cli(*args) -> subprocess.CompletedProcess:
     cmd = [
         sys.executable,
         "-m",
-        "tools.spending_analyzer"
+        "spending_analyzer"
     ] + list(args)
     
     result = subprocess.run(
@@ -32,8 +32,8 @@ def run_cli(*args) -> subprocess.CompletedProcess:
 
 def test_cli_table_output_with_config():
     """Test CLI generates table report when config is provided."""
-    sample_csv = str(_PROJECT_ROOT / "tools" / "spending_analyzer" / "sample" / "Выписка.csv")
-    config_file = str(_PROJECT_ROOT / "tools" / "spending_analyzer" / "categories.rules")
+    sample_csv = str(_PROJECT_ROOT / "sample" / "Выписка.csv")
+    config_file = str(_PROJECT_ROOT / "categories.rules")
     
     result = run_cli(
         "--input", sample_csv,
@@ -55,8 +55,8 @@ def test_cli_table_output_with_config():
 
 def test_cli_json_output():
     """Test CLI generates valid JSON output."""
-    sample_csv = str(_PROJECT_ROOT / "tools" / "spending_analyzer" / "sample" / "Выписка.csv")
-    config_file = str(_PROJECT_ROOT / "tools" / "spending_analyzer" / "categories.rules")
+    sample_csv = str(_PROJECT_ROOT / "sample" / "Выписка.csv")
+    config_file = str(_PROJECT_ROOT / "categories.rules")
     
     result = run_cli(
         "--input", sample_csv,
@@ -82,8 +82,8 @@ def test_cli_json_output():
 
 def test_cli_csv_output():
     """Test CLI generates CSV output."""
-    sample_csv = str(_PROJECT_ROOT / "tools" / "spending_analyzer" / "sample" / "Выписка.csv")
-    config_file = str(_PROJECT_ROOT / "tools" / "spending_analyzer" / "categories.rules")
+    sample_csv = str(_PROJECT_ROOT / "sample" / "Выписка.csv")
+    config_file = str(_PROJECT_ROOT / "categories.rules")
     
     result = run_cli(
         "--input", sample_csv,
@@ -108,8 +108,8 @@ def test_cli_csv_output():
 
 def test_cli_group_by_both():
     """Test CLI with group-by both shows categories and dates."""
-    sample_csv = str(_PROJECT_ROOT / "tools" / "spending_analyzer" / "sample" / "Выписка.csv")
-    config_file = str(_PROJECT_ROOT / "tools" / "spending_analyzer" / "categories.rules")
+    sample_csv = str(_PROJECT_ROOT / "sample" / "Выписка.csv")
+    config_file = str(_PROJECT_ROOT / "categories.rules")
     
     result = run_cli(
         "--input", sample_csv,
@@ -128,8 +128,8 @@ def test_cli_group_by_both():
 
 def test_cli_date_filtering_in_report():
     """Test CLI with date filtering generates correct period info."""
-    sample_csv = str(_PROJECT_ROOT / "tools" / "spending_analyzer" / "sample" / "Выписка.csv")
-    config_file = str(_PROJECT_ROOT / "tools" / "spending_analyzer" / "categories.rules")
+    sample_csv = str(_PROJECT_ROOT / "sample" / "Выписка.csv")
+    config_file = str(_PROJECT_ROOT / "categories.rules")
     
     result = run_cli(
         "--input", sample_csv,
@@ -148,8 +148,8 @@ def test_cli_date_filtering_in_report():
 
 def test_cli_unassigned_purposes_shown():
     """Test CLI shows unassigned purposes in table report."""
-    sample_csv = str(_PROJECT_ROOT / "tools" / "spending_analyzer" / "sample" / "Выписка.csv")
-    config_file = str(_PROJECT_ROOT / "tools" / "spending_analyzer" / "categories.rules")
+    sample_csv = str(_PROJECT_ROOT / "sample" / "Выписка.csv")
+    config_file = str(_PROJECT_ROOT / "categories.rules")
     
     result = run_cli(
         "--input", sample_csv,
@@ -166,8 +166,8 @@ def test_cli_unassigned_purposes_shown():
 
 def test_cli_verbose_mode():
     """Test CLI verbose mode shows additional logging."""
-    sample_csv = str(_PROJECT_ROOT / "tools" / "spending_analyzer" / "sample" / "Выписка.csv")
-    config_file = str(_PROJECT_ROOT / "tools" / "spending_analyzer" / "categories.rules")
+    sample_csv = str(_PROJECT_ROOT / "sample" / "Выписка.csv")
+    config_file = str(_PROJECT_ROOT / "categories.rules")
     
     result = run_cli(
         "--input", sample_csv,
@@ -181,7 +181,7 @@ def test_cli_verbose_mode():
 
 def test_cli_without_config_generates_report():
     """Test CLI without config still generates basic report (everything in 'Other')."""
-    sample_csv = str(_PROJECT_ROOT / "tools" / "spending_analyzer" / "sample" / "Выписка.csv")
+    sample_csv = str(_PROJECT_ROOT / "sample" / "Выписка.csv")
     
     result = run_cli(
         "--input", sample_csv,
@@ -200,8 +200,8 @@ def test_cli_without_config_generates_report():
 
 def test_cli_decimal_separator_dot():
     """Test CLI with --decimal-separator dot."""
-    sample_csv = str(_PROJECT_ROOT / "tools" / "spending_analyzer" / "sample" / "Выписка.csv")
-    config_file = str(_PROJECT_ROOT / "tools" / "spending_analyzer" / "categories.rules")
+    sample_csv = str(_PROJECT_ROOT / "sample" / "Выписка.csv")
+    config_file = str(_PROJECT_ROOT / "categories.rules")
     
     result = run_cli(
         "--input", sample_csv,
@@ -219,8 +219,8 @@ def test_cli_decimal_separator_dot():
 
 def test_cli_multiple_outputs():
     """Test CLI with multiple --output flags."""
-    sample_csv = str(_PROJECT_ROOT / "tools" / "spending_analyzer" / "sample" / "Выписка.csv")
-    config_file = str(_PROJECT_ROOT / "tools" / "spending_analyzer" / "categories.rules")
+    sample_csv = str(_PROJECT_ROOT / "sample" / "Выписка.csv")
+    config_file = str(_PROJECT_ROOT / "categories.rules")
     
     result = run_cli(
         "--input", sample_csv,
@@ -240,8 +240,8 @@ def test_cli_multiple_outputs():
 
 def test_cli_unassigned_top_n():
     """Test CLI with --unassigned-top-n."""
-    sample_csv = str(_PROJECT_ROOT / "tools" / "spending_analyzer" / "sample" / "Выписка.csv")
-    config_file = str(_PROJECT_ROOT / "tools" / "spending_analyzer" / "categories.rules")
+    sample_csv = str(_PROJECT_ROOT / "sample" / "Выписка.csv")
+    config_file = str(_PROJECT_ROOT / "categories.rules")
     
     result = run_cli(
         "--input", sample_csv,
@@ -263,8 +263,8 @@ def test_cli_unassigned_top_n():
 
 def test_cli_locale_en_us():
     """Test CLI with --locale en_US."""
-    sample_csv = str(_PROJECT_ROOT / "tools" / "spending_analyzer" / "sample" / "Выписка.csv")
-    config_file = str(_PROJECT_ROOT / "tools" / "spending_analyzer" / "categories.rules")
+    sample_csv = str(_PROJECT_ROOT / "sample" / "Выписка.csv")
+    config_file = str(_PROJECT_ROOT / "categories.rules")
     
     result = run_cli(
         "--input", sample_csv,
@@ -284,8 +284,8 @@ def test_cli_locale_en_us():
 
 def test_cli_shows_actual_period_dates_when_no_limits():
     """Test that CLI shows actual dates from transactions when date limits are not specified."""
-    sample_csv = str(_PROJECT_ROOT / "tools" / "spending_analyzer" / "sample" / "Выписка.csv")
-    config_file = str(_PROJECT_ROOT / "tools" / "spending_analyzer" / "categories.rules")
+    sample_csv = str(_PROJECT_ROOT / "sample" / "Выписка.csv")
+    config_file = str(_PROJECT_ROOT / "categories.rules")
 
     result = run_cli(
         "--input", sample_csv,
@@ -308,8 +308,8 @@ def test_cli_shows_actual_period_dates_when_no_limits():
 
 def test_cli_shows_explicit_period_dates_when_limits_specified():
     """Test that CLI shows explicit dates when date limits are specified."""
-    sample_csv = str(_PROJECT_ROOT / "tools" / "spending_analyzer" / "sample" / "Выписка.csv")
-    config_file = str(_PROJECT_ROOT / "tools" / "spending_analyzer" / "categories.rules")
+    sample_csv = str(_PROJECT_ROOT / "sample" / "Выписка.csv")
+    config_file = str(_PROJECT_ROOT / "categories.rules")
 
     result = run_cli(
         "--input", sample_csv,

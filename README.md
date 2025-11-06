@@ -5,9 +5,6 @@ A CLI tool to analyze bank statement CSVs, categorize expenses, and estimate "da
 ## Quick start
 
 ```bash
-# First, navigate to the spending analyzer directory
-cd tools/spending_analyzer
-
 # Generate a table report with categories
 python -m spending_analyzer --input "./Выписка по счету_19_10_2025.csv" --config categories.rules
 
@@ -213,14 +210,14 @@ python -m spending_analyzer --input "Выписка.csv" --debug --count \
    - The tool is designed to work with Russian bank statements (RUB) by default. If you need to handle other currencies, you would need to adjust the `categories.rules` file to include currency-specific rules and ensure the `--currency` option is used correctly.
 
 ## Project structure
-- `tools/spending_analyzer/spending_analyzer/` — source package
+- `spending_analyzer/` — source package
   - `cli.py` — CLI entry point
   - `models.py` — Transaction and CategoryRule data classes
   - `csv_reader.py`, `parsers.py`, `filters.py` — (Stage 2+)
   - `categorizer.py`, `aggregates.py`, `reporters.py` — (Stage 3+)
-- `tools/spending_analyzer/sample/` — sample CSV (production format)
-- `tools/spending_analyzer/tests/` — pytest test suite
-- `tools/spending_analyzer/categories.rules` — example categorization rules
+- `sample/` — sample CSV (production format)
+- `tests/` — pytest test suite
+- `categories.rules` — example categorization rules
 
 ## Development
 
@@ -232,8 +229,8 @@ python -m spending_analyzer --help
 ### Run tests
 ```bash
 # All tests
-pytest tools/spending_analyzer/tests/ -v
+pytest tests/ -v
 
 # Specific test file
-pytest tools/spending_analyzer/tests/test_stage1_basic.py -v
+pytest tests/test_stage1_basic.py -v
 ```

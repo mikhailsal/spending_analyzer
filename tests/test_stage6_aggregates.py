@@ -9,18 +9,18 @@ import pytest
 
 # Ensure project root is on sys.path for 'tools.spending_analyzer' package imports
 _THIS_FILE = Path(__file__).resolve()
-_PROJECT_ROOT = _THIS_FILE.parents[3]
+_PROJECT_ROOT = _THIS_FILE.parents[1]
 if str(_PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(_PROJECT_ROOT))
 
-from tools.spending_analyzer.spending_analyzer.aggregates import (
+from spending_analyzer.aggregates import (
     calculate_period_days,
     get_expense_amount,
     aggregate_by_category,
     aggregate_by_date,
 )
-from tools.spending_analyzer.spending_analyzer.models import Transaction, CategoryRule
-from tools.spending_analyzer.spending_analyzer.categorizer import categorize_transaction
+from spending_analyzer.models import Transaction, CategoryRule
+from spending_analyzer.categorizer import categorize_transaction
 
 
 def make_transaction(
@@ -535,8 +535,8 @@ def test_aggregate_by_date_zero_sum_day():
 def test_integration_with_sample_csv():
     """Integration test with actual sample CSV - with exact manual verification."""
     from datetime import date as date_type
-    from tools.spending_analyzer.spending_analyzer.csv_reader import read_csv
-    from tools.spending_analyzer.spending_analyzer.categorizer import load_rules, categorize_transaction
+    from spending_analyzer.csv_reader import read_csv
+    from spending_analyzer.categorizer import load_rules, categorize_transaction
     
     sample_path = Path(__file__).parent.parent / "sample" / "Выписка.csv"
     if not sample_path.exists():
@@ -642,7 +642,7 @@ def test_integration_with_sample_csv():
 
 def test_integration_period_calculation_sample():
     """Test period calculation with sample CSV."""
-    from tools.spending_analyzer.spending_analyzer.csv_reader import read_csv
+    from spending_analyzer.csv_reader import read_csv
     
     sample_path = Path(__file__).parent.parent / "sample" / "Выписка.csv"
     if not sample_path.exists():
@@ -960,7 +960,7 @@ def test_aggregate_by_category_with_invalid_date_range():
 def test_aggregate_with_filtered_transactions_explicit_range():
     """Test that explicit date range overrides filtered transaction dates."""
     from datetime import date
-    from tools.spending_analyzer.spending_analyzer.filters import filter_by_date
+    from spending_analyzer.filters import filter_by_date
     
     # Create transactions spanning Oct 1-31
     trans1 = make_transaction(datetime(2025, 10, 5, 10, 0), expense=Decimal("100.00"), category="Продукты")
@@ -1001,7 +1001,7 @@ def test_aggregate_with_filtered_transactions_explicit_range():
 def test_aggregate_with_purpose_filter_explicit_range():
     """Test explicit range with purpose-filtered transactions."""
     from datetime import date
-    from tools.spending_analyzer.spending_analyzer.filters import filter_by_purpose
+    from spending_analyzer.filters import filter_by_purpose
     
     trans1 = make_transaction(datetime(2025, 10, 10, 10, 0), purpose="Вкусвилл", expense=Decimal("100.00"), category="Продукты")
     trans2 = make_transaction(datetime(2025, 10, 15, 14, 30), purpose="Яндекс Go", expense=Decimal("500.00"), category="Такси")

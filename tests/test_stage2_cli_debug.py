@@ -4,11 +4,11 @@ import pytest
 
 # Ensure project root is on sys.path for 'tools.spending_analyzer' package imports
 _THIS_FILE = Path(__file__).resolve()
-_PROJECT_ROOT = _THIS_FILE.parents[3]
+_PROJECT_ROOT = _THIS_FILE.parents[1]
 if str(_PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(_PROJECT_ROOT))
 
-from tools.spending_analyzer.spending_analyzer import cli
+from spending_analyzer import cli
 
 
 def _write_temp_csv(tmp_path: Path, content: str) -> Path:
@@ -18,7 +18,7 @@ def _write_temp_csv(tmp_path: Path, content: str) -> Path:
 
 
 def test_cli_debug_respects_include_pending_flag(tmp_path: Path, capsys):
-    from tools.spending_analyzer.spending_analyzer.csv_reader import REQUIRED_COLUMNS
+    from spending_analyzer.csv_reader import REQUIRED_COLUMNS
 
     header = ";".join(REQUIRED_COLUMNS)
     # First row pending, second completed

@@ -13,13 +13,13 @@ import os
 
 
 def get_project_root():
-    return Path(__file__).resolve().parents[3]
+    return Path(__file__).resolve().parents[1]
 
 
 def run_cli(*args, input_text=None):
     """Helper to run CLI and capture output"""
     project_root = get_project_root()
-    cmd = [sys.executable, "-m", "tools.spending_analyzer"] + list(args)
+    cmd = [sys.executable, "-m", "spending_analyzer"] + list(args)
     proc = subprocess.run(
         cmd,
         cwd=str(project_root),
@@ -98,7 +98,7 @@ class TestErrorExitCodes:
     
     def test_nonexistent_config_file_returns_error(self):
         """Non-existent config file should return 1"""
-        sample_csv = get_project_root() / "tools" / "spending_analyzer" / "sample" / "Выписка.csv"
+        sample_csv = get_project_root() / "sample" / "Выписка.csv"
         proc = run_cli("--input", str(sample_csv), "--config", "/tmp/this_config_does_not_exist_12345.rules")
         assert proc.returncode == 1
         assert "Error" in proc.stderr
@@ -106,7 +106,7 @@ class TestErrorExitCodes:
     
     def test_invalid_date_from_returns_error(self):
         """Invalid --date-from format should return 1"""
-        sample_csv = get_project_root() / "tools" / "spending_analyzer" / "sample" / "Выписка.csv"
+        sample_csv = get_project_root() / "sample" / "Выписка.csv"
         proc = run_cli("--input", str(sample_csv), "--date-from", "invalid-date", "--config", "categories.rules")
         assert proc.returncode == 1
         assert "Error" in proc.stderr
@@ -114,7 +114,7 @@ class TestErrorExitCodes:
     
     def test_invalid_date_to_returns_error(self):
         """Invalid --date-to format should return 1"""
-        sample_csv = get_project_root() / "tools" / "spending_analyzer" / "sample" / "Выписка.csv"
+        sample_csv = get_project_root() / "sample" / "Выписка.csv"
         proc = run_cli("--input", str(sample_csv), "--date-to", "31/12/2025", "--config", "categories.rules")
         assert proc.returncode == 1
         assert "Error" in proc.stderr
@@ -122,7 +122,7 @@ class TestErrorExitCodes:
     
     def test_date_from_after_date_to_returns_error(self):
         """--date-from after --date-to should return 1"""
-        sample_csv = get_project_root() / "tools" / "spending_analyzer" / "sample" / "Выписка.csv"
+        sample_csv = get_project_root() / "sample" / "Выписка.csv"
         proc = run_cli(
             "--input", str(sample_csv),
             "--date-from", "2025-12-31",
@@ -135,7 +135,7 @@ class TestErrorExitCodes:
     
     def test_invalid_config_content_returns_error(self):
         """Config file with truly invalid content (malformed) should return 1"""
-        sample_csv = get_project_root() / "tools" / "spending_analyzer" / "sample" / "Выписка.csv"
+        sample_csv = get_project_root() / "sample" / "Выписка.csv"
         
         # Create a config with malformed content (wrong number of fields)
         with tempfile.NamedTemporaryFile(mode='w', suffix='.rules', delete=False) as f:
@@ -153,7 +153,7 @@ class TestErrorExitCodes:
     
     def test_negative_goal_shows_warning_but_succeeds(self):
         """Negative goals should warn but not fail (converted to absolute)"""
-        sample_csv = get_project_root() / "tools" / "spending_analyzer" / "sample" / "Выписка.csv"
+        sample_csv = get_project_root() / "sample" / "Выписка.csv"
         
         # Create a config with negative goal (converts to absolute with warning)
         with tempfile.NamedTemporaryFile(mode='w', suffix='.rules', delete=False) as f:
@@ -169,15 +169,15 @@ class TestErrorExitCodes:
     
     def test_directory_as_input_returns_error(self):
         """Passing a directory as --input should return 1"""
-        sample_dir = get_project_root() / "tools" / "spending_analyzer" / "sample"
+        sample_dir = get_project_root() / "sample"
         proc = run_cli("--input", str(sample_dir), "--config", "categories.rules")
         assert proc.returncode == 1
         assert "Error" in proc.stderr
     
     def test_success_returns_zero(self):
         """Successful operation should return 0"""
-        sample_csv = get_project_root() / "tools" / "spending_analyzer" / "sample" / "Выписка.csv"
-        categories = get_project_root() / "tools" / "spending_analyzer" / "categories.rules"
+        sample_csv = get_project_root() / "sample" / "Выписка.csv"
+        categories = get_project_root() / "categories.rules"
         proc = run_cli("--input", str(sample_csv), "--config", str(categories), "--output", "json")
         assert proc.returncode == 0
 
@@ -187,8 +187,8 @@ class TestLoggingLevels:
     
     def test_verbose_shows_debug_messages(self):
         """--verbose should show debug-level logging"""
-        sample_csv = get_project_root() / "tools" / "spending_analyzer" / "sample" / "Выписка.csv"
-        categories = get_project_root() / "tools" / "spending_analyzer" / "categories.rules"
+        sample_csv = get_project_root() / "sample" / "Выписка.csv"
+        categories = get_project_root() / "categories.rules"
         proc = run_cli("--input", str(sample_csv), "--config", str(categories), "--verbose", "--output", "json")
         
         # In verbose mode, we should see detailed output in stderr
@@ -199,8 +199,8 @@ class TestLoggingLevels:
     
     def test_quiet_suppresses_info_messages(self):
         """--quiet should suppress informational messages"""
-        sample_csv = get_project_root() / "tools" / "spending_analyzer" / "sample" / "Выписка.csv"
-        categories = get_project_root() / "tools" / "spending_analyzer" / "categories.rules"
+        sample_csv = get_project_root() / "sample" / "Выписка.csv"
+        categories = get_project_root() / "categories.rules"
         proc = run_cli("--input", str(sample_csv), "--config", str(categories), "--quiet", "--output", "json")
         
         # In quiet mode, stderr should be minimal (only errors)
@@ -210,8 +210,8 @@ class TestLoggingLevels:
     
     def test_normal_mode_shows_info(self):
         """Normal mode (no --verbose/--quiet) should show info messages"""
-        sample_csv = get_project_root() / "tools" / "spending_analyzer" / "sample" / "Выписка.csv"
-        categories = get_project_root() / "tools" / "spending_analyzer" / "categories.rules"
+        sample_csv = get_project_root() / "sample" / "Выписка.csv"
+        categories = get_project_root() / "categories.rules"
         proc = run_cli("--input", str(sample_csv), "--config", str(categories), "--output", "json")
         
         # Without quiet, we should see the "Loaded N category rules" message
@@ -244,14 +244,14 @@ class TestErrorMessages:
         assert bad_path in proc.stderr or "nonexistent_file_12345" in proc.stderr
     
     def test_invalid_date_message_shows_value(self):
-        sample_csv = get_project_root() / "tools" / "spending_analyzer" / "sample" / "Выписка.csv"
+        sample_csv = get_project_root() / "sample" / "Выписка.csv"
         bad_date = "not-a-date"
         proc = run_cli("--input", str(sample_csv), "--date-from", bad_date, "--config", "categories.rules")
         assert proc.returncode == 1
         assert bad_date in proc.stderr
     
     def test_date_range_error_shows_both_dates(self):
-        sample_csv = get_project_root() / "tools" / "spending_analyzer" / "sample" / "Выписка.csv"
+        sample_csv = get_project_root() / "sample" / "Выписка.csv"
         proc = run_cli(
             "--input", str(sample_csv),
             "--date-from", "2025-12-31",
@@ -268,8 +268,8 @@ class TestWarningMessages:
     
     def test_empty_results_after_filtering_shows_warning(self):
         """Should warn when all transactions are filtered out"""
-        sample_csv = get_project_root() / "tools" / "spending_analyzer" / "sample" / "Выписка.csv"
-        categories = get_project_root() / "tools" / "spending_analyzer" / "categories.rules"
+        sample_csv = get_project_root() / "sample" / "Выписка.csv"
+        categories = get_project_root() / "categories.rules"
         
         # Filter to a date range with no transactions
         proc = run_cli(
@@ -327,8 +327,8 @@ class TestEdgeCases:
     
     def test_verbose_and_quiet_together(self):
         """Test behavior when both --verbose and --quiet are specified"""
-        sample_csv = get_project_root() / "tools" / "spending_analyzer" / "sample" / "Выписка.csv"
-        categories = get_project_root() / "tools" / "spending_analyzer" / "categories.rules"
+        sample_csv = get_project_root() / "sample" / "Выписка.csv"
+        categories = get_project_root() / "categories.rules"
         
         # Both flags - last one wins or specific behavior
         proc = run_cli("--input", str(sample_csv), "--config", str(categories), "--verbose", "--quiet", "--output", "json")
@@ -340,8 +340,8 @@ class TestEdgeCases:
     
     def test_csv_mode_without_csv_output(self):
         """Test --csv-mode flag without --output csv (should be ignored gracefully)"""
-        sample_csv = get_project_root() / "tools" / "spending_analyzer" / "sample" / "Выписка.csv"
-        categories = get_project_root() / "tools" / "spending_analyzer" / "categories.rules"
+        sample_csv = get_project_root() / "sample" / "Выписка.csv"
+        categories = get_project_root() / "categories.rules"
         
         # csv-mode without csv output should still work
         proc = run_cli("--input", str(sample_csv), "--config", str(categories), "--csv-mode", "date", "--output", "json")
@@ -349,8 +349,8 @@ class TestEdgeCases:
     
     def test_multiple_output_formats(self):
         """Test multiple --output flags simultaneously"""
-        sample_csv = get_project_root() / "tools" / "spending_analyzer" / "sample" / "Выписка.csv"
-        categories = get_project_root() / "tools" / "spending_analyzer" / "categories.rules"
+        sample_csv = get_project_root() / "sample" / "Выписка.csv"
+        categories = get_project_root() / "categories.rules"
         
         proc = run_cli("--input", str(sample_csv), "--config", str(categories), "--output", "json", "--output", "csv", "--quiet")
         assert proc.returncode == 0
@@ -360,8 +360,8 @@ class TestEdgeCases:
     
     def test_invalid_locale_shows_warning(self):
         """Test invalid --locale shows warning but continues"""
-        sample_csv = get_project_root() / "tools" / "spending_analyzer" / "sample" / "Выписка.csv"
-        categories = get_project_root() / "tools" / "spending_analyzer" / "categories.rules"
+        sample_csv = get_project_root() / "sample" / "Выписка.csv"
+        categories = get_project_root() / "categories.rules"
         
         proc = run_cli("--input", str(sample_csv), "--config", str(categories), "--locale", "invalid_LOCALE", "--output", "json")
         
@@ -373,8 +373,8 @@ class TestEdgeCases:
     
     def test_normal_mode_with_table_output(self):
         """Test normal mode info messages with default table output"""
-        sample_csv = get_project_root() / "tools" / "spending_analyzer" / "sample" / "Выписка.csv"
-        categories = get_project_root() / "tools" / "spending_analyzer" / "categories.rules"
+        sample_csv = get_project_root() / "sample" / "Выписка.csv"
+        categories = get_project_root() / "categories.rules"
         
         proc = run_cli("--input", str(sample_csv), "--config", str(categories))
         assert proc.returncode == 0
@@ -420,7 +420,7 @@ class TestCriticalConfigErrors:
     
     def test_completely_invalid_config_format(self):
         """Config with no valid rules at all should be handled gracefully (non-critical)"""
-        sample_csv = get_project_root() / "tools" / "spending_analyzer" / "sample" / "Выписка.csv"
+        sample_csv = get_project_root() / "sample" / "Выписка.csv"
         
         with tempfile.NamedTemporaryFile(mode='w', suffix='.rules', delete=False) as f:
             # Write only comments and empty lines
@@ -440,7 +440,7 @@ class TestCriticalConfigErrors:
     
     def test_config_with_non_numeric_goal_skipped(self):
         """Config with non-numeric goal should skip line with warning (non-critical by default)"""
-        sample_csv = get_project_root() / "tools" / "spending_analyzer" / "sample" / "Выписка.csv"
+        sample_csv = get_project_root() / "sample" / "Выписка.csv"
         
         with tempfile.NamedTemporaryFile(mode='w', suffix='.rules', delete=False) as f:
             # Write rule with invalid goal followed by valid rule
@@ -458,7 +458,7 @@ class TestCriticalConfigErrors:
     
     def test_config_with_invalid_regex_skipped(self):
         """Config with invalid regex pattern should skip line (non-critical by default)"""
-        sample_csv = get_project_root() / "tools" / "spending_analyzer" / "sample" / "Выписка.csv"
+        sample_csv = get_project_root() / "sample" / "Выписка.csv"
         
         with tempfile.NamedTemporaryFile(mode='w', suffix='.rules', delete=False) as f:
             # Write rule with invalid regex followed by valid rule
@@ -475,7 +475,7 @@ class TestCriticalConfigErrors:
     
     def test_config_all_invalid_lines_results_in_empty_rules(self):
         """Config with all invalid lines should succeed but warn about no rules"""
-        sample_csv = get_project_root() / "tools" / "spending_analyzer" / "sample" / "Выписка.csv"
+        sample_csv = get_project_root() / "sample" / "Выписка.csv"
         
         with tempfile.NamedTemporaryFile(mode='w', suffix='.rules', delete=False) as f:
             # Write only invalid rules
@@ -497,7 +497,7 @@ class TestNewEdgeCases:
     
     def test_invalid_amount_source_value(self):
         """Test invalid --amount-source value (argparse should catch)"""
-        sample_csv = get_project_root() / "tools" / "spending_analyzer" / "sample" / "Выписка.csv"
+        sample_csv = get_project_root() / "sample" / "Выписка.csv"
         
         proc = run_cli("--input", str(sample_csv), "--amount-source", "invalid_source")
         # argparse should reject invalid choice
@@ -506,8 +506,8 @@ class TestNewEdgeCases:
     
     def test_invalid_group_by_value(self):
         """Test invalid --group-by value (argparse should catch)"""
-        sample_csv = get_project_root() / "tools" / "spending_analyzer" / "sample" / "Выписка.csv"
-        categories = get_project_root() / "tools" / "spending_analyzer" / "categories.rules"
+        sample_csv = get_project_root() / "sample" / "Выписка.csv"
+        categories = get_project_root() / "categories.rules"
         
         proc = run_cli("--input", str(sample_csv), "--config", str(categories), "--group-by", "invalid_group")
         # argparse should reject invalid choice
@@ -527,8 +527,8 @@ class TestNewEdgeCases:
     
     def test_include_pending_with_date_filter(self):
         """Test --include-pending with date filtering"""
-        sample_csv = get_project_root() / "tools" / "spending_analyzer" / "sample" / "Выписка.csv"
-        categories = get_project_root() / "tools" / "spending_analyzer" / "categories.rules"
+        sample_csv = get_project_root() / "sample" / "Выписка.csv"
+        categories = get_project_root() / "categories.rules"
         
         # Run with pending operations included
         proc = run_cli(
@@ -568,8 +568,8 @@ class TestNewEdgeCases:
     
     def test_multiple_filter_combinations(self):
         """Test combining multiple filters (date + purpose + currency)"""
-        sample_csv = get_project_root() / "tools" / "spending_analyzer" / "sample" / "Выписка.csv"
-        categories = get_project_root() / "tools" / "spending_analyzer" / "categories.rules"
+        sample_csv = get_project_root() / "sample" / "Выписка.csv"
+        categories = get_project_root() / "categories.rules"
         
         proc = run_cli(
             "--input", str(sample_csv),
@@ -586,7 +586,7 @@ class TestNewEdgeCases:
     
     def test_output_format_with_empty_categories(self):
         """Test report generation when no categories match (all Other)"""
-        sample_csv = get_project_root() / "tools" / "spending_analyzer" / "sample" / "Выписка.csv"
+        sample_csv = get_project_root() / "sample" / "Выписка.csv"
         
         # Create a config with no matching rules
         with tempfile.NamedTemporaryFile(mode='w', suffix='.rules', delete=False) as f:
@@ -607,8 +607,8 @@ class TestNewEdgeCases:
     
     def test_decimal_separator_flag_affects_output(self):
         """Test that --decimal-separator flag changes number formatting"""
-        sample_csv = get_project_root() / "tools" / "spending_analyzer" / "sample" / "Выписка.csv"
-        categories = get_project_root() / "tools" / "spending_analyzer" / "categories.rules"
+        sample_csv = get_project_root() / "sample" / "Выписка.csv"
+        categories = get_project_root() / "categories.rules"
         
         # Test with dot separator
         proc_dot = run_cli(
@@ -635,7 +635,7 @@ class TestNewEdgeCases:
     
     def test_unassigned_top_n_with_zero(self):
         """Test --unassigned-top-n 0 shows all unassigned"""
-        sample_csv = get_project_root() / "tools" / "spending_analyzer" / "sample" / "Выписка.csv"
+        sample_csv = get_project_root() / "sample" / "Выписка.csv"
         
         proc = run_cli(
             "--input", str(sample_csv),
@@ -647,7 +647,7 @@ class TestNewEdgeCases:
     
     def test_count_flag_with_filters(self):
         """Test --count flag shows correct before/after counts with filters"""
-        sample_csv = get_project_root() / "tools" / "spending_analyzer" / "sample" / "Выписка.csv"
+        sample_csv = get_project_root() / "sample" / "Выписка.csv"
         
         proc = run_cli(
             "--input", str(sample_csv),
@@ -667,8 +667,8 @@ class TestIntegrationWithStage8:
     
     def test_quiet_mode_suppresses_messages_but_shows_report(self):
         """Quiet mode should suppress info but still output the report"""
-        sample_csv = get_project_root() / "tools" / "spending_analyzer" / "sample" / "Выписка.csv"
-        categories = get_project_root() / "tools" / "spending_analyzer" / "categories.rules"
+        sample_csv = get_project_root() / "sample" / "Выписка.csv"
+        categories = get_project_root() / "categories.rules"
         
         proc = run_cli("--input", str(sample_csv), "--config", str(categories), "--quiet")
         
@@ -687,8 +687,8 @@ class TestIntegrationWithStage8:
         """JSON output should be parseable"""
         import json
         
-        sample_csv = get_project_root() / "tools" / "spending_analyzer" / "sample" / "Выписка.csv"
-        categories = get_project_root() / "tools" / "spending_analyzer" / "categories.rules"
+        sample_csv = get_project_root() / "sample" / "Выписка.csv"
+        categories = get_project_root() / "categories.rules"
         
         proc = run_cli("--input", str(sample_csv), "--config", str(categories), "--output", "json", "--quiet")
         
@@ -703,8 +703,8 @@ class TestIntegrationWithStage8:
     
     def test_csv_output_has_proper_structure(self):
         """CSV output should have headers and data rows"""
-        sample_csv = get_project_root() / "tools" / "spending_analyzer" / "sample" / "Выписка.csv"
-        categories = get_project_root() / "tools" / "spending_analyzer" / "categories.rules"
+        sample_csv = get_project_root() / "sample" / "Выписка.csv"
+        categories = get_project_root() / "categories.rules"
         
         proc = run_cli("--input", str(sample_csv), "--config", str(categories), "--output", "csv", "--quiet")
         
@@ -717,8 +717,8 @@ class TestIntegrationWithStage8:
     
     def test_group_by_both_shows_categories_and_dates(self):
         """--group-by both should show both category and date tables"""
-        sample_csv = get_project_root() / "tools" / "spending_analyzer" / "sample" / "Выписка.csv"
-        categories = get_project_root() / "tools" / "spending_analyzer" / "categories.rules"
+        sample_csv = get_project_root() / "sample" / "Выписка.csv"
+        categories = get_project_root() / "categories.rules"
         
         proc = run_cli("--input", str(sample_csv), "--config", str(categories), "--group-by", "both", "--quiet")
         

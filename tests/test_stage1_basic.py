@@ -6,7 +6,7 @@ from pathlib import Path
 def test_all_modules_importable():
     """Verify that all placeholder modules can be imported without errors."""
     try:
-        from tools.spending_analyzer.spending_analyzer import (
+        from spending_analyzer import (
             cli,
             csv_reader,
             parsers,
@@ -30,8 +30,8 @@ def test_all_modules_importable():
 
 def test_sample_csv_exists_and_has_correct_structure():
     """Verify sample CSV exists and has the expected column structure."""
-    project_root = Path(__file__).resolve().parents[3]
-    sample_csv = project_root / "tools" / "spending_analyzer" / "sample" / "Выписка.csv"
+    project_root = Path(__file__).resolve().parents[1]
+    sample_csv = project_root / "sample" / "Выписка.csv"
     
     assert sample_csv.exists(), f"Sample CSV not found at {sample_csv}"
     
@@ -60,8 +60,8 @@ def test_sample_csv_exists_and_has_correct_structure():
 
 def test_sample_csv_has_realistic_data():
     """Verify sample CSV contains realistic test data."""
-    project_root = Path(__file__).resolve().parents[3]
-    sample_csv = project_root / "tools" / "spending_analyzer" / "sample" / "Выписка.csv"
+    project_root = Path(__file__).resolve().parents[1]
+    sample_csv = project_root / "sample" / "Выписка.csv"
     
     with open(sample_csv, 'r', encoding='utf-8') as f:
         lines = f.readlines()
@@ -85,8 +85,8 @@ def test_sample_csv_has_realistic_data():
 
 def test_categories_rules_file_exists():
     """Verify categories.rules configuration file exists."""
-    project_root = Path(__file__).resolve().parents[3]
-    rules_file = project_root / "tools" / "spending_analyzer" / "categories.rules"
+    project_root = Path(__file__).resolve().parents[1]
+    rules_file = project_root / "categories.rules"
     
     assert rules_file.exists(), f"categories.rules not found at {rules_file}"
     
@@ -100,7 +100,7 @@ def test_categories_rules_file_exists():
 
 def test_transaction_model_matches_csv_structure():
     """Verify Transaction model has fields matching the actual CSV columns."""
-    from tools.spending_analyzer.spending_analyzer.models import Transaction
+    from spending_analyzer.models import Transaction
     from dataclasses import fields
     
     field_names = {f.name for f in fields(Transaction)}
