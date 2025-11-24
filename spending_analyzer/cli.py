@@ -76,9 +76,9 @@ For more information, see README.md in the spending_analyzer directory.
         help="Print first 5 transactions for debugging (requires --input)",
     )
     parser.add_argument(
-        "--include-pending",
+        "--exclude-pending",
         action="store_true",
-        help="Include operations that are not yet completed by bank (e.g., 'В обработке')",
+        help="Exclude operations that are not yet completed by bank (e.g., 'В обработке')",
     )
     parser.add_argument(
         "--amount-source",
@@ -259,7 +259,7 @@ def main() -> int:
         
         try:
             # Load all transactions
-            transactions = read_csv(args.input, include_pending=args.include_pending)
+            transactions = read_csv(args.input, include_pending=not args.exclude_pending)
             count_before = len(transactions)
             
             # Parse date filters

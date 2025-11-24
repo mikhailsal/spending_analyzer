@@ -57,8 +57,8 @@ def test_cli_count_with_sample():
     # Should show counts
     assert "Transactions before filtering:" in output
     assert "Transactions after filtering:" in output
-    # By default, should have 9 completed transactions
-    assert "9" in output
+    # By default, should have 11 total transactions (including pending)
+    assert "11" in output
 
 
 def test_cli_count_with_date_filter():
@@ -77,7 +77,7 @@ def test_cli_count_with_date_filter():
     output = result.stdout
     
     # Should show counts before and after filtering
-    assert "Transactions before filtering: 9" in output
+    assert "Transactions before filtering: 11" in output
     assert "Transactions after filtering:" in output
     # Should filter to fewer transactions
     assert "Filtered out:" in output
@@ -98,7 +98,7 @@ def test_cli_count_with_purpose_filter():
     output = result.stdout
     
     # Should show counts
-    assert "Transactions before filtering: 9" in output
+    assert "Transactions before filtering: 11" in output
     assert "Transactions after filtering:" in output
 
 
@@ -117,8 +117,8 @@ def test_cli_count_with_exclude_filter():
     output = result.stdout
     
     # Should exclude 2 refund transactions
-    assert "Transactions before filtering: 9" in output
-    assert "Transactions after filtering: 7" in output
+    assert "Transactions before filtering: 11" in output
+    assert "Transactions after filtering: 9" in output
     assert "Filtered out: 2" in output
 
 
@@ -191,26 +191,26 @@ def test_cli_currency_filter():
     output = result.stdout
     
     # All sample transactions are in RUB, so should have same count
-    assert "Transactions after filtering: 9" in output
+    assert "Transactions after filtering: 11" in output
 
 
-def test_cli_include_pending_with_filters():
-    """CLI --include-pending should work with other filters."""
+def test_cli_exclude_pending_with_filters():
+    """CLI --exclude-pending should work with other filters."""
     sample_path = Path(__file__).parent.parent / "sample" / "Выписка.csv"
     if not sample_path.exists():
         pytest.skip(f"Sample file not found: {sample_path}")
-    
+
     result = run_cli(
         "--input", str(sample_path),
         "--count",
-        "--include-pending",
+        "--exclude-pending",
         "--purpose-include", "Вкусвилл"
     )
     assert result.returncode == 0
     output = result.stdout
     
-    # Should include pending transactions (11 total)
-    assert "Transactions before filtering: 11" in output
+    # Should exclude pending transactions (9 completed total)
+    assert "Transactions before filtering: 9" in output
 
 
 def test_cli_regex_purpose_filter():
@@ -249,7 +249,7 @@ def test_cli_combined_filters():
     output = result.stdout
     
     # Should apply all filters
-    assert "Transactions before filtering: 9" in output
+    assert "Transactions before filtering: 11" in output
     assert "Transactions after filtering:" in output
 
 

@@ -28,12 +28,13 @@ def test_cli_debug_respects_include_pending_flag(tmp_path: Path, capsys):
     ]
     csv_path = _write_temp_csv(tmp_path, header + "\n" + "\n".join(lines) + "\n")
 
-    # Default: pending excluded
+    # With --exclude-pending: only completed transactions
     sys.argv = [
         "spending-analyzer",
         "--debug",
         "--input",
         str(csv_path),
+        "--exclude-pending",
     ]
     exit_code = cli.main()
     captured = capsys.readouterr()
@@ -42,13 +43,12 @@ def test_cli_debug_respects_include_pending_flag(tmp_path: Path, capsys):
     assert "Магнит" in captured.out  # Only the completed one shows
     assert "Дикси" not in captured.out  # Pending excluded
 
-    # With --include-pending
+    # Default: pending included
     sys.argv = [
         "spending-analyzer",
         "--debug",
         "--input",
         str(csv_path),
-        "--include-pending",
     ]
     exit_code = cli.main()
     captured = capsys.readouterr()

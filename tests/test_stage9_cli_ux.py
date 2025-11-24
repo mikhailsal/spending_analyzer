@@ -526,23 +526,22 @@ class TestNewEdgeCases:
         assert "не найден" in proc.stderr.lower() or "not found" in proc.stderr.lower()
     
     def test_include_pending_with_date_filter(self):
-        """Test --include-pending with date filtering"""
+        """Test that pending operations are included by default with date filtering"""
         sample_csv = get_project_root() / "sample" / "Выписка.csv"
         categories = get_project_root() / "categories.rules"
-        
-        # Run with pending operations included
+
+        # Run with default behavior (pending operations included)
         proc = run_cli(
             "--input", str(sample_csv),
             "--config", str(categories),
-            "--include-pending",
             "--date-from", "2025-10-01",
             "--date-to", "2025-10-31",
             "--output", "json",
             "--quiet"
         )
-        
+
         assert proc.returncode == 0
-        # Should successfully process pending operations
+        # Should successfully process pending operations (included by default)
         import json
         data = json.loads(proc.stdout)
         assert isinstance(data, dict)
